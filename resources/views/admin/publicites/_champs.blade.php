@@ -1,4 +1,5 @@
-{{-- Champs d'une publicité (ajout et modification). Variables : $format, $categories, $pub (null à l'ajout). --}}
+{{-- Champs d'une publicité (ajout et modification). Variables : $format, $categories, $pub (null à l'ajout).
+     Les partenaires choisissent seulement leur emplacement (accueil du site, immobilier ou les deux). --}}
 @php
     // Les valeurs saisies (old) ne reviennent que dans le formulaire d'ajout, pas dans chaque ligne de la liste.
     $val = fn (string $champ, $defaut) => $pub ? $defaut : old($champ, $defaut);
@@ -26,7 +27,17 @@
                 @endforeach
             </select>
         </div>
-    @else
+    @elseif ($format === 'partenaire')
+        @php $pageActuelle = $val('page', $pub?->page ?? 'immobilier'); @endphp
+        <div class="sm:col-span-2">
+            <label class="label" for="{{ $prefixe }}page">Où afficher le logo</label>
+            <select id="{{ $prefixe }}page" name="page" class="input py-2">
+                @foreach (\App\Models\Publicite::PAGES_PARTENAIRES as $cle => $libelle)
+                    <option value="{{ $cle }}" @selected($pageActuelle === $cle)>{{ $libelle }}</option>
+                @endforeach
+            </select>
+        </div>
+    @elseif ($format === 'colonne')
         <div class="sm:col-span-2">
             <label class="label" for="{{ $prefixe }}categorie">Emplacement</label>
             <select id="{{ $prefixe }}categorie" name="categorie_id" class="input py-2">
@@ -43,10 +54,15 @@
         <input id="{{ $prefixe }}lien" name="lien" value="{{ $val('lien', $pub?->lien) }}" class="input py-2" placeholder="https://www.annonceur.ci">
     </div>
     <div @class(['sm:col-span-2' => $format === 'fenetre'])>
-        <label class="label" for="{{ $prefixe }}titre">Nom de l'annonceur <span class="font-normal text-muted">(interne)</span></label>
-        <input id="{{ $prefixe }}titre" name="titre" value="{{ $val('titre', $pub?->titre) }}" class="input py-2" maxlength="150" placeholder="Librairie de France">
+        @if ($format === 'partenaire')
+            <label class="label" for="{{ $prefixe }}titre">Nom du partenaire</label>
+            <input id="{{ $prefixe }}titre" name="titre" value="{{ $val('titre', $pub?->titre) }}" class="input py-2" maxlength="150" required placeholder="Banque partenaire">
+        @else
+            <label class="label" for="{{ $prefixe }}titre">Nom de l'annonceur <span class="font-normal text-muted">(interne)</span></label>
+            <input id="{{ $prefixe }}titre" name="titre" value="{{ $val('titre', $pub?->titre) }}" class="input py-2" maxlength="150" placeholder="Librairie de France">
+        @endif
     </div>
-    @if ($format === 'colonne')
+    @if ($format !== 'fenetre')
         <div>
             <label class="label" for="{{ $prefixe }}ordre">Position</label>
             <input id="{{ $prefixe }}ordre" type="number" name="ordre" min="0" max="999" value="{{ $val('ordre', $pub?->ordre ?? 0) }}" class="input py-2">

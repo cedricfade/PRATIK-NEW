@@ -7,6 +7,7 @@ use App\Models\ContactEntreprise;
 use App\Models\Immobilier;
 use App\Models\Statistique;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -35,7 +36,7 @@ class DashboardController extends Controller
         // Total des consultations de tous les biens depuis leur publication (compteur de chaque fiche).
         $stats['vues_biens'] = (int) Immobilier::where('immobilier.UTILISATEUR', $user->id)
             ->join('entreprises', 'entreprises.ID', '=', 'immobilier.ENTREPRISE_ID')
-            ->sum(\Illuminate\Support\Facades\DB::raw('entreprises.COMPTEUR + entreprises.VUES_BONUS'));
+            ->sum(DB::raw('entreprises.COMPTEUR + entreprises.VUES_BONUS'));
 
         $messages = ContactEntreprise::whereIn('entreprise_id', $suivies)->latest()->limit(5)->get();
         $nonLus = ContactEntreprise::whereIn('entreprise_id', $suivies)->where('status', 0)->count();

@@ -8,6 +8,7 @@ use App\Models\Immobilier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class VuesTest extends TestCase
@@ -24,7 +25,7 @@ class VuesTest extends TestCase
 
     private function entreprise(string $titre, int $compteur = 10, array $annuaire = []): Entreprise
     {
-        $e = Entreprise::create(['TITRE' => $titre, 'LIEN' => \Illuminate\Support\Str::slug($titre), 'TYPE_ID' => 1, 'COMPTEUR' => $compteur]);
+        $e = Entreprise::create(['TITRE' => $titre, 'LIEN' => Str::slug($titre), 'TYPE_ID' => 1, 'COMPTEUR' => $compteur]);
         Annuaire::create(['ENTREPRISE_ID' => $e->ID] + $annuaire);
 
         return $e;

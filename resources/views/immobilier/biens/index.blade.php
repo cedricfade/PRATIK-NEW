@@ -6,10 +6,9 @@
     $titrePage = trim(($categorieChoisie?->DESIGNATION ? $categorieChoisie->DESIGNATION.' — ' : '').$titre.($communeChoisie ? ' à '.$communeChoisie->DESIGNATION : ''));
     $intro = match ($transaction) {
         'location' => 'Appartements, villas, studios et bureaux à louer, publiés directement par les agences.',
-        'luxe' => 'Villas d\'exception, résidences avec piscine et programmes haut de gamme.',
         default => 'Appartements, villas, terrains et immeubles à vendre, proposés par des agences, promoteurs et aménageurs.',
     };
-    $avecFiltres = collect($filtres)->except(['tri', 'luxe'])->isNotEmpty() || ($transaction !== 'luxe' && isset($filtres['luxe']));
+    $avecFiltres = collect($filtres)->except('tri')->isNotEmpty();
 @endphp
 
 @section('title', $titrePage)
@@ -67,12 +66,10 @@
                         @endforeach
                     </div>
                 </div>
-                @if ($transaction !== 'luxe')
-                    <label class="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="luxe" value="1" class="rounded border-line text-ink focus:ring-roof" @checked(isset($filtres['luxe']))>
-                        Biens de prestige uniquement
-                    </label>
-                @endif
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="luxe" value="1" class="rounded border-line text-ink focus:ring-roof" @checked(isset($filtres['luxe']))>
+                    Biens de prestige uniquement
+                </label>
                 @isset($filtres['type'])<input type="hidden" name="type" value="{{ $filtres['type'] }}">@endisset
                 <div>
                     <label class="label" for="f-tri">Trier par</label>
@@ -86,15 +83,13 @@
                     <button class="btn-ink flex-1">Appliquer</button>
                     @if ($avecFiltres)<a href="{{ route($route) }}" class="btn-ghost">Effacer</a>@endif
                 </div>
-                @if ($transaction !== 'luxe')
-                    <p class="border-t border-line pt-4 text-sm text-muted">
-                        @if ($transaction === 'location')
-                            Vous cherchez plutôt à acheter ? <a href="{{ route('immo.achats', collect($filtres)->only(['categorie', 'commune'])->all()) }}" class="link text-ink">Biens à vendre</a>
-                        @else
-                            Vous cherchez plutôt à louer ? <a href="{{ route('immo.locations', collect($filtres)->only(['categorie', 'commune'])->all()) }}" class="link text-ink">Biens à louer</a>
-                        @endif
-                    </p>
-                @endif
+                <p class="border-t border-line pt-4 text-sm text-muted">
+                    @if ($transaction === 'location')
+                        Vous cherchez plutôt à acheter ? <a href="{{ route('immo.achats', collect($filtres)->only(['categorie', 'commune'])->all()) }}" class="link text-ink">Biens à vendre</a>
+                    @else
+                        Vous cherchez plutôt à louer ? <a href="{{ route('immo.locations', collect($filtres)->only(['categorie', 'commune'])->all()) }}" class="link text-ink">Biens à louer</a>
+                    @endif
+                </p>
             </form>
         </aside>
 

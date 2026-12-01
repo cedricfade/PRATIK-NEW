@@ -9,6 +9,7 @@ use App\Models\Entreprise;
 use App\Models\Immobilier;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** Fabrique des annonceurs et des biens dans la base de test. */
 trait CreeDesBiens
@@ -37,7 +38,7 @@ trait CreeDesBiens
     {
         $societe = Entreprise::create([
             'TITRE' => $nom,
-            'LIEN' => \Illuminate\Support\Str::slug($nom),
+            'LIEN' => Str::slug($nom),
             'TYPE_ID' => 1,
             'COMMUNE_ID' => $this->cocody->ID,
         ]);
@@ -45,12 +46,12 @@ trait CreeDesBiens
             'ENTREPRISE_ID' => $societe->ID,
             'CEL_1' => '07 07 07 07 07',
             'TEL_1' => '27 22 00 00 00',
-            'EMAIL_1' => \Illuminate\Support\Str::slug($nom).'@exemple.ci',
+            'EMAIL_1' => Str::slug($nom).'@exemple.ci',
         ]);
 
         return User::create($attributs + [
             'name' => $nom,
-            'email' => \Illuminate\Support\Str::slug($nom).'-compte@exemple.ci',
+            'email' => Str::slug($nom).'-compte@exemple.ci',
             'password' => 'secret-secret',
             'role_id' => 5,
             'CATEGORIE' => 'Immobilier',
@@ -64,7 +65,7 @@ trait CreeDesBiens
         $titre = $fiche['TITRE'] ?? 'Villa test '.uniqid();
         $entreprise = Entreprise::create($fiche + [
             'TITRE' => $titre,
-            'LIEN' => \Illuminate\Support\Str::slug($titre),
+            'LIEN' => Str::slug($titre),
             'TYPE_ID' => 3,
             'COMMUNE_ID' => $this->cocody->ID,
             'UTILISATEUR' => $auteur->id,

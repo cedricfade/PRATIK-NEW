@@ -91,9 +91,21 @@ class RechercheBiens
                 continue;
             }
 
+            [$lat, $lng] = [(float) $bien->LATITUDE, (float) $bien->LONGITUDE];
+
+            // Latitude et longitude saisies à l'envers (ancien site) : remises dans l'ordre.
+            if (! self::enCoteDIvoire($lat, $lng) && self::enCoteDIvoire($lng, $lat)) {
+                [$lat, $lng] = [$lng, $lat];
+            }
+
+            // Point hors du pays (saisie erronée) : il décentrerait toute la carte.
+            if (! self::enCoteDIvoire($lat, $lng)) {
+                continue;
+            }
+
             $marqueurs[] = [
-                'lat' => (float) $bien->LATITUDE,
-                'lng' => (float) $bien->LONGITUDE,
+                'lat' => $lat,
+                'lng' => $lng,
                 'title' => $bien->entreprise->TITRE,
                 'subtitle' => $bien->prix_affiche,
                 'url' => route('immo.bien', $bien->entreprise->LIEN),
@@ -102,5 +114,11 @@ class RechercheBiens
         }
 
         return $marqueurs;
+    }
+
+    /** Cadre large autour de la Côte d'Ivoire. */
+    private static function enCoteDIvoire(float $lat, float $lng): bool
+    {
+        return $lat >= 4 && $lat <= 11 && $lng >= -9 && $lng <= -2;
     }
 }

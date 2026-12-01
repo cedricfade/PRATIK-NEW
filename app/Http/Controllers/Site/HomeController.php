@@ -7,6 +7,7 @@ use App\Models\Entreprise;
 use App\Models\Immobilier;
 use App\Models\News;
 use App\Models\PharmacieGarde;
+use App\Models\Publicite;
 use App\Support\Hero;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -66,9 +67,12 @@ class HomeController extends Controller
             ->limit(16)
             ->get(['ID', 'TITRE', 'LIEN', 'COMMUNE_ID', 'ACTIVITE', 'COMPTEUR', 'VUES_BONUS']));
 
+        // Logos « Nos partenaires » saisis dans Admin › Publicités › Partenaires (emplacement accueil).
+        $partenaires = Publicite::partenaires('accueil');
+
         $hero = Hero::pour('accueil', $chiffres);
         $chiffresHero = Hero::chiffres();
 
-        return view('site.home', compact('plusSuivies', 'gardesParCommune', 'unes', 'biens', 'chiffres', 'hero', 'chiffresHero'));
+        return view('site.home', compact('plusSuivies', 'partenaires', 'gardesParCommune', 'unes', 'biens', 'chiffres', 'hero', 'chiffresHero'));
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Immobilier\Support;
 
+use App\Models\Annuaire;
 use App\Support\Media;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +22,6 @@ class Annonceurs
         'promoteurs' => [3],
         'amenageurs' => [4],
     ];
-
-    /** Logos "par défaut" enregistrés par l'ancien site : traités comme absents. */
-    private const LOGOS_VIDES = ['logo_entrprise_default.png', 'default.png', 'default.jpg'];
 
     /**
      * @return list<array{user_id:int, entreprise_id:int, titre:string, lien:string, logo_url:?string, commune:?string, total:int}>
@@ -79,13 +77,12 @@ class Annonceurs
 
     public static function logoUrl(?string $logo): ?string
     {
-        $logo = trim((string) $logo);
-
-        if ($logo === '' || in_array(strtolower($logo), self::LOGOS_VIDES, true)) {
+        // Logos « par défaut » de l'ancien site (logo_entrprise_default, default-logo-flou…) : traités comme absents.
+        if (Annuaire::estLogoParDefaut($logo)) {
             return null;
         }
 
-        return Media::url('logos', $logo);
+        return Media::url('logos', trim($logo));
     }
 
     public static function oublier(): void
@@ -94,5 +91,6 @@ class Annonceurs
             Cache::forget('immo:annonceurs:'.$categorie);
         }
         Cache::forget('immo:annonceurs:tous');
+        Luxe::oublier();
     }
 }

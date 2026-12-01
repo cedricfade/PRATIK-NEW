@@ -237,7 +237,37 @@
         </section>
     @endif
 
-    {{-- 6. Professionnels + application --}}
+    {{-- 6. Nos partenaires (Admin › Publicités › Partenaires, emplacement « accueil du site ») --}}
+    @if ($partenaires->isNotEmpty())
+        @php $defile = $partenaires->count() >= 6; @endphp
+        <section class="pt-16 sm:pt-20" aria-labelledby="titre-partenaires">
+            <div class="container-page text-center">
+                <p class="eyebrow">Ils nous font confiance</p>
+                <h2 id="titre-partenaires" class="section-title mt-2">Nos partenaires</h2>
+            </div>
+            <div @class(['group mt-8', 'overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_5%,#000_95%,transparent)] motion-reduce:overflow-x-auto' => $defile])>
+                <ul @class([
+                    'flex py-2',
+                    'w-max animate-defiler group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:animate-none' => $defile,
+                    'container-page flex-wrap justify-center gap-4' => ! $defile,
+                ])>
+                    @foreach ($defile ? [false, true] : [false] as $copie)
+                        @foreach ($partenaires as $p)
+                            @php $lien = \App\Models\Publicite::lienSuivi($p); @endphp
+                            <li @class(['shrink-0', 'pr-4' => $defile]) @if ($copie) aria-hidden="true" @endif>
+                                <{{ $lien ? 'a' : 'div' }} @if ($lien) href="{{ $lien }}" target="_blank" rel="noopener" @if ($copie) tabindex="-1" @endif @endif
+                                    class="grid h-24 w-44 place-items-center rounded-2xl border border-line bg-white p-4 transition hover:border-ink/25 hover:shadow-[var(--shadow-lift)]" title="{{ $p['titre'] }}">
+                                    <img src="{{ $p['image_url'] }}" alt="{{ $p['titre'] ?: 'Partenaire' }}" loading="lazy" class="max-h-full max-w-full object-contain grayscale-[35%] transition group-hover:grayscale-0">
+                                </{{ $lien ? 'a' : 'div' }}>
+                            </li>
+                        @endforeach
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
+    {{-- 7. Professionnels + application --}}
     <section class="container-page grid gap-4 pt-16 sm:pt-20 lg:grid-cols-5">
         <div class="relative overflow-hidden rounded-3xl bg-amber p-7 sm:p-10 lg:col-span-3">
             <x-icon name="search" class="pointer-events-none absolute -right-8 -bottom-10 size-56 text-ink/[0.06]" />

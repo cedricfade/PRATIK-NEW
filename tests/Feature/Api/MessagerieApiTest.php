@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Api;
 
-use App\Mail\Immobilier\NouveauMessageMail;
 use App\Mail\Immobilier\ReponseMessageMail;
 use App\Models\Annuaire;
 use App\Models\ContactEntreprise;

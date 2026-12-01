@@ -10,6 +10,7 @@ use App\Models\TypeNews;
 use App\Models\User;
 use App\Support\Media;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 
 class ImmobilierNewsTest extends AdminTestCase
 {
@@ -88,7 +89,7 @@ class ImmobilierNewsTest extends AdminTestCase
         $this->assertSame(1, $user->active);
         $this->assertSame('Agence Awa Immo', $user->entreprise->TITRE);
         $this->assertDatabaseHas('annuaires', ['ENTREPRISE_ID' => $user->entreprise_id, 'CLIENT' => 'OUI']);
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('motdepasse123', $user->password));
+        $this->assertTrue(Hash::check('motdepasse123', $user->password));
     }
 
     public function test_creer_un_annonceur_rattache_a_une_entreprise_existante(): void

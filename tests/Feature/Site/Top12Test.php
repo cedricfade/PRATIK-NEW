@@ -8,6 +8,7 @@ use App\Models\Entreprise;
 use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** Les pros (clients / VIP) apparaissent dans le Top 12 de leur rubrique, avec une couronne. */
@@ -21,7 +22,7 @@ class Top12Test extends TestCase
         $sous = SousCategorie::create(['CATEGORIE_ID' => $cat->ID, 'DESIGNATION' => 'Notaires', 'LIEN' => 'notaires', 'ACTIVATION' => 1]);
 
         $fiche = function (string $titre, array $annuaire) use ($cat, $sous) {
-            $e = Entreprise::create(['TITRE' => $titre, 'LIEN' => \Illuminate\Support\Str::slug($titre), 'TYPE_ID' => 1]);
+            $e = Entreprise::create(['TITRE' => $titre, 'LIEN' => Str::slug($titre), 'TYPE_ID' => 1]);
             Annuaire::create(['ENTREPRISE_ID' => $e->ID] + $annuaire);
             ThematiqueAnnuaire::create(['ENTREPRISE_ID' => $e->ID, 'CATEGORIE_ID' => $cat->ID, 'SOUS_CATEGORIE_ID' => $sous->ID]);
 

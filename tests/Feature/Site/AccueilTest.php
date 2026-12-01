@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Site;
 
+use App\Models\Publicite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class AccueilTest extends SiteTestCase
@@ -29,5 +30,25 @@ class AccueilTest extends SiteTestCase
             ->assertSee('alt="Premier annuaire professionnel digital en Côte d\'Ivoire"', false)
             ->assertDontSee('name="commune"', false)
             ->assertDontSee('Trouvez un professionnel par secteur');
+    }
+
+    public function test_nos_partenaires_selon_leur_emplacement(): void
+    {
+        $this->get('/')->assertOk()->assertDontSee('Nos partenaires');
+
+        Publicite::create(['format' => 'partenaire', 'page' => 'accueil', 'titre' => 'Partenaire Accueil', 'image' => 'p1.png', 'actif' => true]);
+        Publicite::create(['format' => 'partenaire', 'page' => 'tout', 'titre' => 'Partenaire Partout', 'image' => 'p2.png', 'actif' => true]);
+        Publicite::create(['format' => 'partenaire', 'page' => 'immobilier', 'titre' => 'Partenaire Immo', 'image' => 'p3.png', 'actif' => true]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Nos partenaires')
+            ->assertSee('Partenaire Accueil')
+            ->assertSee('Partenaire Partout')
+            ->assertDontSee('Partenaire Immo');
+
+        $this->get('/immobilier/agences')->assertOk()
+            ->assertSee('Partenaire Immo')
+            ->assertSee('Partenaire Partout')
+            ->assertDontSee('Partenaire Accueil');
     }
 }

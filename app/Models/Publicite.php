@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Schema;
  * - format « fenetre » : fenêtre qui s'ouvre sur un menu du site et se ferme d'un clic ;
  * - format « colonne » : visuel de la colonne de droite de l'annuaire. Sans catégorie, il
  *   s'affiche sur la page des thématiques ; avec une catégorie, sur la page de cette
- *   catégorie et sur toutes ses sous-catégories.
+ *   catégorie et sur toutes ses sous-catégories ;
+ * - format « partenaire » : logo « Nos partenaires », sur l'accueil du site (page = accueil),
+ *   en bas des pages Pratik Immobilier (page = immobilier) ou les deux (page = tout),
+ *   dans l'ordre de sa position.
  */
 #[Table(name: 'publicites')]
 #[Fillable(['format', 'page', 'categorie_id', 'titre', 'image', 'lien', 'ordre', 'actif', 'debut', 'fin'])]
@@ -26,6 +29,14 @@ class Publicite extends Model
     public const FORMATS = [
         'fenetre' => 'Fenêtre (pop-up)',
         'colonne' => 'Visuels à droite (annuaire)',
+        'partenaire' => 'Partenaires (logos)',
+    ];
+
+    /** Où s'affiche le logo d'un partenaire (colonne « page »). */
+    public const PAGES_PARTENAIRES = [
+        'accueil' => 'Accueil du site (« Nos partenaires »)',
+        'immobilier' => 'Bas des pages Pratik Immobilier',
+        'tout' => 'Les deux',
     ];
 
     /** Menus du site où une fenêtre peut s'ouvrir. */
@@ -105,6 +116,10 @@ class Publicite extends Model
             return $this->categorie_id ? 'Catégorie « '.($this->categorie?->DESIGNATION ?? '?').' » et ses sous-catégories' : 'Page des thématiques de l\'annuaire';
         }
 
+        if ($this->format === 'partenaire') {
+            return self::PAGES_PARTENAIRES[$this->page] ?? self::PAGES_PARTENAIRES['immobilier'];
+        }
+
         return self::PAGES[$this->page] ?? $this->page;
     }
 
@@ -147,6 +162,21 @@ class Publicite extends Model
         $propres = $categorieId ? $visuels->where('categorie_id', $categorieId) : collect();
 
         return ($propres->isNotEmpty() ? $propres : $visuels->whereNull('categorie_id'))
+            ->sortBy([['ordre', 'asc'], ['id', 'desc']])
+            ->values();
+    }
+
+    /**
+     * Logos « Nos partenaires » d'un emplacement (accueil du site ou pages immobilier),
+     * dans l'ordre de leur position. Un partenaire réglé sur « Les deux » est partout.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function partenaires(string $emplacement = 'immobilier'): Collection
+    {
+        return self::duJour()
+            ->where('format', 'partenaire')
+            ->whereIn('page', [$emplacement, 'tout'])
             ->sortBy([['ordre', 'asc'], ['id', 'desc']])
             ->values();
     }

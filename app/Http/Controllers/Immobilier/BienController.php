@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Immobilier;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Immobilier\Support\Annonceurs;
+use App\Http\Controllers\Immobilier\Support\Luxe;
 use App\Http\Controllers\Immobilier\Support\RechercheBiens;
 use App\Models\Immobilier;
 use App\Models\Statistique;
@@ -34,22 +35,24 @@ class BienController extends Controller
         ]);
     }
 
-    /** /immobilier/immobilier-de-luxe */
+    /**
+     * /immobilier/immobilier-de-luxe : les professionnels du luxe (logo, accroche), la carte de tous
+     * les biens de prestige géolocalisés, puis la grille paginée de ces biens. Les filtres de l'URL
+     * (anciennes recherches redirigées ici) ne s'appliquent qu'à la grille.
+     */
     public function luxe(Request $request): View
     {
         $filtres = ['luxe' => 1] + RechercheBiens::filtres($request);
 
-        $biens = RechercheBiens::requete($filtres)->paginate(12)->withQueryString();
+        $biens = RechercheBiens::requete($filtres)->paginate(12)->withQueryString()->fragment('biens');
 
-        return view('immobilier.biens.index', [
-            'transaction' => 'luxe',
-            'titre' => 'Immobilier de luxe',
+        return view('immobilier.biens.luxe', [
             'biens' => $biens,
             'filtres' => $filtres,
-            'marqueurs' => RechercheBiens::marqueurs($biens),
+            'annonceurs' => Luxe::annonceurs(),
+            'marqueurs' => Luxe::marqueurs(),
             'categories' => HomeController::categories(),
             'communes' => HomeController::communes(),
-            'route' => 'immo.luxe',
         ]);
     }
 

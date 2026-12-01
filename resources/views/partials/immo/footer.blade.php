@@ -1,4 +1,4 @@
-<footer class="mt-20 border-t-4 border-roof bg-ink text-white/75">
+<footer @class(['border-t-4 border-roof bg-ink text-white/75', 'mt-20' => empty($apresPartenaires)])>
     <div class="container-page grid gap-10 py-14 md:grid-cols-4">
         <div class="md:col-span-2">
             <p class="font-serif text-2xl text-white">Pratik <span class="text-roof">Immobilier</span></p>
@@ -26,6 +26,7 @@
             <ul class="mt-4 space-y-2.5 text-sm">
                 <li><a href="{{ route('immo.agences') }}" class="hover:text-white">Agences immobilières</a></li>
                 <li><a href="{{ route('immo.promoteurs') }}" class="hover:text-white">Promoteurs</a></li>
+                <li><a href="{{ route('immo.amenageurs') }}" class="hover:text-white">Aménageurs fonciers</a></li>
                 <li><a href="{{ route('immo.pro.dashboard') }}" class="hover:text-white">Espace annonceur</a></li>
                 <li><a href="{{ route('immo.contact') }}" class="hover:text-white">Devenir partenaire</a></li>
             </ul>

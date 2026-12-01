@@ -9,13 +9,14 @@ use App\Models\Entreprise;
 use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 abstract class SiteTestCase extends TestCase
 {
     protected function commune(string $nom = 'Cocody', ?int $id = null): Commune
     {
-        return Commune::forceCreate(array_filter(['ID' => $id, 'DESIGNATION' => $nom, 'LIEN' => \Illuminate\Support\Str::slug($nom)]));
+        return Commune::forceCreate(array_filter(['ID' => $id, 'DESIGNATION' => $nom, 'LIEN' => Str::slug($nom)]));
     }
 
     /** Crée une entreprise de l'annuaire avec sa fiche. */
@@ -37,8 +38,8 @@ abstract class SiteTestCase extends TestCase
 
     protected function rubrique(string $cat = 'Santé', string $sous = 'Pharmacies'): array
     {
-        $c = CategorieAnnuaire::create(['DESIGNATION' => $cat, 'LIEN' => \Illuminate\Support\Str::slug($cat)]);
-        $s = SousCategorie::create(['CATEGORIE_ID' => $c->ID, 'DESIGNATION' => $sous, 'LIEN' => \Illuminate\Support\Str::slug($sous), 'ACTIVATION' => 1]);
+        $c = CategorieAnnuaire::create(['DESIGNATION' => $cat, 'LIEN' => Str::slug($cat)]);
+        $s = SousCategorie::create(['CATEGORIE_ID' => $c->ID, 'DESIGNATION' => $sous, 'LIEN' => Str::slug($sous), 'ACTIVATION' => 1]);
 
         return [$c, $s];
     }

@@ -8,6 +8,7 @@ use App\Models\SourceNews;
 use App\Models\SourceNewsWeb;
 use App\Models\VideoInfo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 
 class NewsTest extends SiteTestCase
 {
@@ -16,7 +17,7 @@ class NewsTest extends SiteTestCase
     private function une(string $journal, string $date, int $type = 1): News
     {
         $source = SourceNews::create(['DESIGNATION' => $journal, 'ACTIVATION' => 1]);
-        $e = Entreprise::create(['TITRE' => $journal.' '.$date, 'LIEN' => \Illuminate\Support\Str::slug($journal.' '.$date), 'TYPE_ID' => 2]);
+        $e = Entreprise::create(['TITRE' => $journal.' '.$date, 'LIEN' => Str::slug($journal.' '.$date), 'TYPE_ID' => 2]);
 
         return News::create(['ENTREPRISE_ID' => $e->ID, 'CATEGORIE_ID' => 3, 'TYPE_NEWS_ID' => $type, 'SOURCE_ID' => $source->ID, 'IMAGE' => 'une.jpg', 'DATE_PARUTION' => $date, 'RANG' => 1]);
     }

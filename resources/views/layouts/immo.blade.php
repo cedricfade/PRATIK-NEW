@@ -12,7 +12,13 @@
         @yield('content')
     </main>
 
-    @include('partials.immo.footer')
+    {{-- Bandeau « Nos partenaires » (sauf espace annonceur et connexion) --}}
+    @php $bandeauPartenaires = \App\Http\Controllers\Immobilier\Support\Partenaires::pourLaPage(); @endphp
+    @if ($bandeauPartenaires)
+        @include('partials.immo.partenaires', ['partenaires' => $bandeauPartenaires])
+    @endif
+
+    @include('partials.immo.footer', ['apresPartenaires' => (bool) $bandeauPartenaires])
     @include('partials.pub-fenetre')
     @stack('scripts')
 </body>
