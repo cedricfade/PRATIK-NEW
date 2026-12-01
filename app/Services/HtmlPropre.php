@@ -68,6 +68,25 @@ class HtmlPropre
         return Str::limit(trim(preg_replace('/\s+/u', ' ', $texte)), $limite);
     }
 
+    /**
+     * Texte brut sur plusieurs lignes (application mobile) : un retour à la ligne par paragraphe,
+     * « • » devant les puces, ni balise, ni entité, ni ligne vide. Coupé entre deux mots.
+     */
+    public static function texteMultiligne(?string $html, int $limite = 1500): string
+    {
+        $html = preg_replace('#<(style|script|xml|head)[^>]*>.*?</\1>#is', '', (string) $html);
+        $html = preg_replace('#<!--.*?-->#s', '', $html);
+        $html = preg_replace('#<(?:br|/p|/h[1-6]|/li|/div|/blockquote|/tr)\b[^>]*>#i', "$0\n", $html);
+        $html = preg_replace('#<li\b[^>]*>#i', '$0• ', $html);
+        $texte = str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        $lignes = collect(explode("\n", $texte))
+            ->map(fn ($ligne) => trim(preg_replace('/[^\S\n]+/u', ' ', $ligne)))
+            ->filter(fn ($ligne) => $ligne !== '' && $ligne !== '•');
+
+        return Str::limit($lignes->implode("\n"), $limite, '…', preserveWords: true);
+    }
+
     private static function assainir(string $html, bool $decalerTitres): string
     {
         $html = preg_replace('#<(script|style|xml|head|iframe|object)[^>]*>.*?</\1>#is', '', $html);

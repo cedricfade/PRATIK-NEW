@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Immobilier\Support\Annonceurs;
+use App\Http\Resources\Api\AnnonceurDetailResource;
 use App\Http\Resources\Api\AnnonceurResource;
 use App\Http\Resources\Api\BienDetailResource;
 use App\Http\Resources\Api\BienResource;
@@ -52,6 +54,7 @@ class ImmobilierController extends Controller
             'chambres' => ['nullable', 'integer', 'min:0', 'max:20'],
             'luxe' => ['nullable', 'boolean'],
             'tri' => ['nullable', 'in:recent,prix_asc,prix_desc'],
+            'annonceur' => ['nullable', 'string', 'max:255'],
         ]);
         $commune = $this->commune($request);
         $prix = 'CAST(immobilier.PRIX AS UNSIGNED)';
@@ -65,6 +68,8 @@ class ImmobilierController extends Controller
             ->when(isset($f['prix_max']), fn ($q) => $q->whereRaw("$prix <= ?", [$f['prix_max']]))
             ->when($f['chambres'] ?? null, fn ($q, $n) => $q->where('immobilier.CHAMBRE', '>=', $n))
             ->when($request->boolean('luxe'), fn ($q) => $q->luxe())
+            // Biens publiés par les comptes de l'annonceur (même règle que sa page sur le site).
+            ->when($f['annonceur'] ?? null, fn ($q, $lien) => $q->whereIn('immobilier.UTILISATEUR', Annonceurs::comptes($lien)))
             ->when(($f['tri'] ?? 'recent') === 'prix_asc', fn ($q) => $q->orderByRaw("$prix asc"))
             ->when(($f['tri'] ?? 'recent') === 'prix_desc', fn ($q) => $q->orderByRaw("$prix desc"))
             ->orderByDesc('immobilier.ID')
@@ -136,5 +141,52 @@ class ImmobilierController extends Controller
         });
 
         return AnnonceurResource::collection($annonceurs);
+    }
+
+    /**
+     * Page d'un annonceur (/immobilier/annonceur/{lien} sur le site) : une société rattachée à au
+     * moins un compte ; ses annonces sont celles publiées par ces comptes (voir ?annonceur= sur /biens).
+     */
+    public function annonceur(Request $request, string $lien): AnnonceurDetailResource
+    {
+        $annonceur = Cache::remember('api:immo:annonceur:'.md5($lien), 600, function () use ($lien) {
+            $entreprise = Annonceurs::entreprise($lien)
+                ->with([
+                    'commune:ID,DESIGNATION,LIEN',
+                    'annuaire:ID,ENTREPRISE_ID,LOGO,LOGO1,TEL_1,TEL_2,CEL_1,CEL_2,EMAIL_1,EMAIL_2,WHATSAPP,SITE,ADRESSE,DESCRIPTION,RESUME',
+                ])
+                ->first(['ID', 'TITRE', 'LIEN', 'COMMUNE_ID']);
+
+            if (! $entreprise) {
+                return null;
+            }
+
+            $comptes = User::where('entreprise_id', $entreprise->ID)->get(['id', 'name', 'entreprise_id', 'agent_tel', 'agent_cel']);
+            $compteurs = Annonceurs::compteurs($comptes->pluck('id'));
+
+            // Le compte qui publie le plus représente l'annonceur (champ « id », comme dans la liste).
+            $compte = $comptes
+                ->sortBy([fn ($a, $b) => ($compteurs['par_compte'][$b->id] ?? 0) <=> ($compteurs['par_compte'][$a->id] ?? 0), fn ($a, $b) => $a->id <=> $b->id])
+                ->first()
+                ->setRelation('entreprise', $entreprise);
+
+            $compte->nombre_biens = $compteurs['ventes'] + $compteurs['locations'];
+            $compte->nombre_ventes = $compteurs['ventes'];
+            $compte->nombre_locations = $compteurs['locations'];
+            $compte->nombre_luxe = $compteurs['luxe'];
+            $compte->categorie_annonceur = $compteurs['categorie'];
+
+            return $compte;
+        });
+
+        abort_if(! $annonceur, 404, 'Annonceur introuvable.');
+
+        // Visite comptée comme sur le site, sauf pour l'annonceur lui-même.
+        if ((int) $request->user('api')?->entreprise_id !== (int) $annonceur->entreprise_id) {
+            $annonceur->entreprise->incrementerVues();
+            Statistique::enregistrer((int) $annonceur->entreprise_id, Statistique::VUE);
+        }
+
+        return new AnnonceurDetailResource($annonceur);
     }
 }

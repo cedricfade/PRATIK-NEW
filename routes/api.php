@@ -4,10 +4,12 @@ use App\Http\Controllers\Api\V1\AccueilController;
 use App\Http\Controllers\Api\V1\AnnuaireController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ContactController;
+use App\Http\Controllers\Api\V1\FormulaireController;
 use App\Http\Controllers\Api\V1\ImmobilierController;
 use App\Http\Controllers\Api\V1\LancementController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NewsController;
+use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\PapierController;
 use App\Http\Controllers\Api\V1\PharmacieController;
 use App\Http\Controllers\Api\V1\Pro\BienController;
@@ -49,6 +51,8 @@ Route::prefix('v1')->name('api.')->group(function () {
     Route::get('/vols', VolsController::class)->middleware('throttle:api')->name('vols');
     Route::post('/immobilier/biens/{lien}/contact', [ContactController::class, 'bien'])->middleware('throttle:formulaires')->name('contact.bien');
     Route::post('/annuaire/entreprises/{lien}/contact', [ContactController::class, 'entreprise'])->middleware('throttle:formulaires')->name('contact.entreprise');
+    Route::post('/souscription', [FormulaireController::class, 'souscription'])->middleware('throttle:formulaires')->name('souscription');
+    Route::post('/contact', [FormulaireController::class, 'contact'])->middleware('throttle:formulaires')->name('contact');
     Route::middleware('throttle:api')->group(function () {
         Route::get('/communes', [ReferenceController::class, 'communes'])->name('communes');
 
@@ -69,11 +73,15 @@ Route::prefix('v1')->name('api.')->group(function () {
 
         Route::get('/papiers-administratifs', [PapierController::class, 'index'])->name('papiers');
 
+        // Textes fixes : l'application peut les garder en cache (en-têtes Cache-Control + ETag).
+        Route::get('/pages/{slug}', PageController::class)->middleware('cache.headers:public;max_age=3600;etag')->name('page');
+
         Route::prefix('immobilier')->name('immobilier.')->group(function () {
             Route::get('/categories', [ImmobilierController::class, 'categories'])->name('categories');
             Route::get('/biens', [ImmobilierController::class, 'index'])->name('biens');
             Route::get('/biens/{lien}', [ImmobilierController::class, 'show'])->name('bien');
             Route::get('/annonceurs', [ImmobilierController::class, 'annonceurs'])->name('annonceurs');
+            Route::get('/annonceurs/{lien}', [ImmobilierController::class, 'annonceur'])->name('annonceur');
         });
 
         Route::post('/stats/{entreprise}/{type}', [StatsController::class, 'store'])

@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Immobilier\Support;
 
 use App\Models\Annuaire;
+use App\Models\Entreprise;
+use App\Models\Immobilier;
+use App\Models\User;
 use App\Support\Media;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +77,63 @@ class Annonceurs
         $liste = array_map(fn (array $a) => $a + ['logo_url' => self::logoUrl($a['logo'])], $liste);
 
         return $limite ? array_slice($liste, 0, $limite) : $liste;
+    }
+
+    /**
+     * Société d'un annonceur d'après son lien (entreprises.LIEN) : une fiche rattachée à au moins
+     * un compte (users.entreprise_id). Règle de la page /immobilier/annonceur/{lien}, reprise par l'API.
+     *
+     * @return Builder<Entreprise>
+     */
+    public static function entreprise(string $lien): Builder
+    {
+        return Entreprise::where('LIEN', $lien)
+            ->whereIn('ID', User::query()->whereNotNull('entreprise_id')->select('entreprise_id'));
+    }
+
+    /**
+     * Sous-requête des comptes qui publient pour l'annonceur de ce lien (immobilier.UTILISATEUR) ;
+     * vide si le lien n'est pas celui d'un annonceur.
+     *
+     * @return Builder<User>
+     */
+    public static function comptes(string $lien): Builder
+    {
+        return User::query()->select('id')->whereIn('entreprise_id', self::entreprise($lien)->select('ID'));
+    }
+
+    /**
+     * Annonces publiées par ces comptes : ventes, locations, biens de prestige, nombre par compte
+     * et par catégorie d'annonceur, et la catégorie où l'annonceur publie le plus (null sans annonce).
+     *
+     * @param  iterable<int>  $userIds
+     * @return array{ventes:int, locations:int, luxe:int, par_compte:array<int,int>, par_categorie:array<string,int>, categorie:?string}
+     */
+    public static function compteurs(iterable $userIds): array
+    {
+        $lignes = Immobilier::publie()
+            ->whereIn('UTILISATEUR', collect($userIds)->all())
+            ->groupBy('UTILISATEUR', 'TYPE_IMMOBILIER_ID')
+            ->get(['UTILISATEUR', 'TYPE_IMMOBILIER_ID', DB::raw('COUNT(*) as total'), DB::raw("SUM(LUXE = 'OUI') as luxe")]);
+
+        $location = (int) config('pratik.immo_types.agence_location');
+        $type = fn ($l) => $l->TYPE_IMMOBILIER_ID === null ? null : (int) $l->TYPE_IMMOBILIER_ID;
+
+        $parCategorie = array_map(
+            fn (array $types) => (int) $lignes->filter(fn ($l) => in_array($type($l), $types, true))->sum('total'),
+            self::CATEGORIES,
+        );
+        // À égalité, l'ordre de CATEGORIES l'emporte (agences, promoteurs, aménageurs).
+        $categorie = max($parCategorie) > 0 ? array_search(max($parCategorie), $parCategorie, true) : null;
+
+        return [
+            'ventes' => (int) $lignes->filter(fn ($l) => $type($l) !== null && $type($l) !== $location)->sum('total'),
+            'locations' => (int) $lignes->filter(fn ($l) => $type($l) === $location)->sum('total'),
+            'luxe' => (int) $lignes->sum('luxe'),
+            'par_compte' => $lignes->groupBy('UTILISATEUR')->map(fn ($l) => (int) $l->sum('total'))->all(),
+            'par_categorie' => $parCategorie,
+            'categorie' => $categorie,
+        ];
     }
 
     public static function logoUrl(?string $logo): ?string

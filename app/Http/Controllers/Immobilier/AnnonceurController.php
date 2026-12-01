@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Immobilier\Support\Annonceurs;
 use App\Http\Controllers\Immobilier\Support\RechercheBiens;
 use App\Models\Entreprise;
-use App\Models\Immobilier;
 use App\Models\Statistique;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -43,8 +42,7 @@ class AnnonceurController extends Controller
     /** /immobilier/annonceur/{lien} : page canonique d'un annonceur et de ses biens. */
     public function show(Request $request, string $lien): View
     {
-        $entreprise = Entreprise::where('LIEN', $lien)
-            ->whereIn('ID', User::query()->whereNotNull('entreprise_id')->select('entreprise_id'))
+        $entreprise = Annonceurs::entreprise($lien)
             ->with([
                 'commune:ID,DESIGNATION',
                 'annuaire:ID,ENTREPRISE_ID,LOGO,LOGO1,TEL_1,TEL_2,CEL_1,CEL_2,EMAIL_1,EMAIL_2,WHATSAPP,SITE,ADRESSE,DESCRIPTION,RESUME,FACEBOOK,INSTAGRAM,LINKEDIN',
@@ -60,10 +58,7 @@ class AnnonceurController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $compteurs = Immobilier::publie()
-            ->whereIn('UTILISATEUR', $userIds)
-            ->selectRaw('SUM(TYPE_IMMOBILIER_ID = 1) as locations, SUM(TYPE_IMMOBILIER_ID <> 1) as ventes')
-            ->first();
+        $compteurs = Annonceurs::compteurs($userIds);
 
         if ((int) $request->user()?->entreprise_id !== (int) $entreprise->ID) {
             $entreprise->incrementerVues();
@@ -76,7 +71,7 @@ class AnnonceurController extends Controller
             'logo' => Annonceurs::logoUrl($entreprise->annuaire?->LOGO ?: $entreprise->annuaire?->LOGO1),
             'biens' => $biens,
             'transaction' => $transaction,
-            'compteurs' => ['ventes' => (int) $compteurs?->ventes, 'locations' => (int) $compteurs?->locations],
+            'compteurs' => ['ventes' => $compteurs['ventes'], 'locations' => $compteurs['locations']],
             'marqueurs' => RechercheBiens::marqueurs($biens),
         ]);
     }

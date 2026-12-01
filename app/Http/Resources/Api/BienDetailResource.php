@@ -54,6 +54,8 @@ class BienDetailResource extends BienResource
                 'emails' => $annuaire?->emails ?: array_values(array_filter([self::texte($this->V_EMAIL) ?? self::texte($annonceur?->email)])),
                 'whatsapp' => self::texte($this->V_WHATSAPP) ?? self::texte($annuaire?->WHATSAPP),
                 'lien_annuaire' => $fiche?->LIEN ? url('/details/'.$fiche->LIEN) : null,
+                // Page de l'annonceur dans l'application : GET /immobilier/annonceurs/{lien}.
+                'lien' => $fiche?->LIEN ?: null,
             ],
         ];
     }
