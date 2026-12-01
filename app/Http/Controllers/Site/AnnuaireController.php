@@ -19,6 +19,7 @@ use App\Support\TextesAnnuaire;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -39,15 +40,7 @@ class AnnuaireController extends Controller
 
     public function index(): View
     {
-        $categories = Cache::remember('annuaire:categories', 21600, function () {
-            $totaux = ThematiqueAnnuaire::query()
-                ->groupBy('CATEGORIE_ID')
-                ->pluck(DB::raw('COUNT(DISTINCT ENTREPRISE_ID)'), 'CATEGORIE_ID');
-
-            return CategorieAnnuaire::orderBy('DESIGNATION')
-                ->get(['ID', 'DESIGNATION', 'DESCRIPTION', 'LIEN'])
-                ->each(fn ($c) => $c->setAttribute('total', (int) ($totaux[$c->ID] ?? 0)));
-        });
+        $categories = CategorieAnnuaire::avecTotaux();
 
         $communes = $this->communes();
         $textes = TextesAnnuaire::accueil((int) $categories->sum('total'));
@@ -60,17 +53,7 @@ class AnnuaireController extends Controller
     {
         $categorie = CategorieAnnuaire::where('LIEN', $cat)->firstOrFail();
 
-        $sousCategories = Cache::remember("annuaire:categorie:{$categorie->ID}:sous", 21600, function () use ($categorie) {
-            $totaux = ThematiqueAnnuaire::where('CATEGORIE_ID', $categorie->ID)
-                ->groupBy('SOUS_CATEGORIE_ID')
-                ->pluck(DB::raw('COUNT(DISTINCT ENTREPRISE_ID)'), 'SOUS_CATEGORIE_ID');
-
-            return SousCategorie::where('CATEGORIE_ID', $categorie->ID)
-                ->where('ACTIVATION', 1)
-                ->orderBy('DESIGNATION')
-                ->get(['ID', 'CATEGORIE_ID', 'DESIGNATION', 'LIEN'])
-                ->each(fn ($s) => $s->setAttribute('total', (int) ($totaux[$s->ID] ?? 0)));
-        });
+        $sousCategories = $this->sousCategories($categorie);
 
         // Clients Pratik de la catégorie, avec logo : renouvelés toutes les 30 minutes.
         $clients = Cache::remember("annuaire:categorie:{$categorie->ID}:clients", 1800, fn () => $this->clientsAvecLogo(
@@ -121,7 +104,26 @@ class AnnuaireController extends Controller
         // Visuels de la colonne de droite : les mêmes que ceux de la catégorie parente.
         $pubs = Publicite::colonnePour($categorie->ID);
 
-        return view('site.annuaire.sous-categorie', compact('categorie', 'sousCategorie', 'entreprises', 'communes', 'commune', 'top12', 'pubs'));
+        // Les autres rubriques de la même catégorie, pour continuer la recherche.
+        $voisines = $this->sousCategories($categorie)->where('ID', '!=', $sousCategorie->ID)->where('total', '>', 0)->values();
+
+        return view('site.annuaire.sous-categorie', compact('categorie', 'sousCategorie', 'entreprises', 'communes', 'commune', 'top12', 'pubs', 'voisines'));
+    }
+
+    /** Rubriques actives d'une catégorie, avec leur nombre d'entreprises (« total »). */
+    private function sousCategories(CategorieAnnuaire $categorie): Collection
+    {
+        return Cache::remember("annuaire:categorie:{$categorie->ID}:sous", 21600, function () use ($categorie) {
+            $totaux = ThematiqueAnnuaire::where('CATEGORIE_ID', $categorie->ID)
+                ->groupBy('SOUS_CATEGORIE_ID')
+                ->pluck(DB::raw('COUNT(DISTINCT ENTREPRISE_ID)'), 'SOUS_CATEGORIE_ID');
+
+            return SousCategorie::where('CATEGORIE_ID', $categorie->ID)
+                ->where('ACTIVATION', 1)
+                ->orderBy('DESIGNATION')
+                ->get(['ID', 'CATEGORIE_ID', 'DESIGNATION', 'LIEN'])
+                ->each(fn ($s) => $s->setAttribute('total', (int) ($totaux[$s->ID] ?? 0)));
+        });
     }
 
     public function fiche(string $lien): View

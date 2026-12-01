@@ -9,8 +9,7 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Public Sans', { weights: [400, 500, 600, 700] }),
-                bunny('Source Serif 4', { weights: [500, 600, 700], styles: ['normal', 'italic'] }),
+                bunny('Plus Jakarta Sans', { weights: [400, 500, 600, 700, 800], styles: ['normal', 'italic'] }),
             ],
         }),
         tailwindcss(),

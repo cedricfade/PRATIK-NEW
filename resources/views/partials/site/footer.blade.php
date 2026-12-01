@@ -1,7 +1,7 @@
 <footer class="mt-20 bg-ink text-white/75">
     <div class="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
         <div class="lg:col-span-4">
-            <p class="font-serif text-2xl text-white">Pratik<span class="text-amber">.</span></p>
+            <p class="text-2xl font-extrabold tracking-tight text-white">Pratik<span class="text-amber">.</span></p>
             <p class="mt-3 max-w-sm text-sm leading-6">
                 Depuis Abidjan, nous recensons les entreprises, les pharmacies de garde et les services utiles
                 de Côte d'Ivoire pour vous faire gagner du temps au quotidien.

@@ -39,7 +39,7 @@
 @endif
 
 @section('content')
-    <section class="border-b border-line bg-white">
+    <section class="border-b border-line bg-paper">
         <div class="container-page py-8">
             <nav class="mb-5 flex flex-wrap items-center gap-1 text-[13px] text-muted" aria-label="Fil d'Ariane">
                 @foreach ($fil as $label => $url)

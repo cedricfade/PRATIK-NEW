@@ -8,9 +8,9 @@
 <div {{ $attributes->merge(['class' => "$size shrink-0 overflow-hidden rounded-lg border border-line bg-white"]) }}
      @if ($src) x-data="{ ko: false }" @endif>
     @if ($src)
-        <img src="{{ $src }}" alt="{{ $name }}" loading="lazy" class="size-full object-contain p-1" x-show="!ko" x-on:error="ko = true">
-        <span x-show="ko" x-cloak class="grid size-full place-items-center font-serif text-lg font-semibold {{ $teinte }}">{{ $initiales }}</span>
+        <img src="{{ $src }}" alt="{{ $name }}" loading="lazy" class="size-full object-contain p-1" x-show="!ko" x-on:error="ko = true" x-init="if ($el.complete && $el.naturalWidth === 0) ko = true">
+        <span x-show="ko" x-cloak class="grid size-full place-items-center font-bold text-lg {{ $teinte }}">{{ $initiales }}</span>
     @else
-        <span class="grid size-full place-items-center font-serif text-lg font-semibold {{ $teinte }}">{{ $initiales }}</span>
+        <span class="grid size-full place-items-center text-lg font-bold {{ $teinte }}">{{ $initiales }}</span>
     @endif
 </div>

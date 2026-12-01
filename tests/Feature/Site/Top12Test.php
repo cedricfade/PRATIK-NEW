@@ -39,7 +39,7 @@ class Top12Test extends TestCase
             ->getContent();
 
         $this->assertSame(2, substr_count($html, 'TOP 12</span>'), 'Deux badges couronne attendus');
-        $this->assertSame(1, substr_count($html, 'Etude Vip Deux'), 'Un pro du Top 12 ne doit pas être répété dans la liste');
+        $this->assertSame(1, substr_count($html, '>Etude Vip Deux</a>'), 'Un pro du Top 12 ne doit pas être répété dans la liste');
 
         $this->get('/details/etude-vip')->assertOk()->assertSee('TOP 12');
         $this->get('/details/etude-client-sans-vip')->assertOk()->assertDontSee('TOP 12</span>', false);

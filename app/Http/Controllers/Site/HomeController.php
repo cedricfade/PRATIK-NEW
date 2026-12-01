@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\CategorieAnnuaire;
 use App\Models\Commune;
 use App\Models\Entreprise;
 use App\Models\Immobilier;
@@ -67,9 +68,11 @@ class HomeController extends Controller
 
         $communes = Cache::remember('communes:liste', 86400, fn () => Commune::where('DESIGNATION', '!=', '')->orderBy('DESIGNATION')->get(['ID', 'DESIGNATION', 'LIEN']));
 
+        $categories = CategorieAnnuaire::avecTotaux();
+
         $hero = Hero::pour('accueil', $chiffres);
         $chiffresHero = Hero::chiffres();
 
-        return view('site.home', compact('partenaires', 'gardesParCommune', 'unes', 'biens', 'chiffres', 'communes', 'hero', 'chiffresHero'));
+        return view('site.home', compact('categories', 'partenaires', 'gardesParCommune', 'unes', 'biens', 'chiffres', 'communes', 'hero', 'chiffresHero'));
     }
 }
