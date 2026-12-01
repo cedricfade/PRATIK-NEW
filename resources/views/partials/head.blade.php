@@ -28,8 +28,15 @@
 <meta property="og:image" content="{{ $ogImage }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14202b">
-<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16">
-<link rel="icon" href="{{ asset('brand/favicon.png') }}" type="image/png" sizes="16x16">
+@if ($siteName === 'Pratik Immobilier')
+    {{-- Le toit du logo Pratik Immobilier --}}
+    <link rel="icon" href="{{ asset('brand/favicon-immobilier.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('brand/favicon-immobilier.png') }}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ asset('brand/apple-touch-immobilier.png') }}">
+@else
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16">
+    <link rel="icon" href="{{ asset('brand/favicon.png') }}" type="image/png" sizes="16x16">
+@endif
 <link rel="preconnect" href="https://pratik-ci.com">
 @fonts
 @vite(['resources/css/app.css', 'resources/js/app.js'])

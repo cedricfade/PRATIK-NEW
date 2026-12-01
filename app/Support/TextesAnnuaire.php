@@ -13,8 +13,8 @@ use Illuminate\Support\Str;
  * Textes des pages de l'annuaire (Admin › Apparence › Annuaire).
  *
  * - Page des thématiques : titre et texte libres.
- * - Pages catégorie et sous-catégorie : gabarits où {nom} est remplacé par le nom de la
- *   catégorie ou de la sous-catégorie (« Annuaire des {nom} de Côte d'Ivoire »). Chaque
+ * - Pages catégorie et sous-catégorie : gabarits où {nom} est remplacé par le nom au pluriel de la
+ *   catégorie ou de la sous-catégorie (« Annuaire des {nom} de Côte d'Ivoire », voir PlurielAnnuaire). Chaque
  *   catégorie / sous-catégorie peut aussi avoir son propre titre et son propre texte.
  */
 class TextesAnnuaire
@@ -50,18 +50,18 @@ class TextesAnnuaire
 
     public static function titreCategorie(CategorieAnnuaire $categorie): string
     {
-        return self::remplir($categorie->TITRE_PAGE ?: self::valeur('categorie_titre'), $categorie->DESIGNATION);
+        return self::remplir($categorie->TITRE_PAGE ?: self::valeur('categorie_titre'), self::nom($categorie));
     }
 
     public static function texteCategorie(CategorieAnnuaire $categorie): HtmlString
     {
-        return self::html(self::remplir($categorie->DESCRIPTIF ?: self::valeur('categorie_texte'), $categorie->DESIGNATION));
+        return self::html(self::remplir($categorie->DESCRIPTIF ?: self::valeur('categorie_texte'), self::nom($categorie)));
     }
 
     /** Avec un filtre de commune, « de Côte d'Ivoire » devient « à Cocody » (ou « à Cocody » est ajouté). */
     public static function titreSousCategorie(SousCategorie $sous, ?Commune $commune = null): string
     {
-        $titre = self::remplir($sous->TITRE_PAGE ?: self::valeur('sous_titre'), $sous->DESIGNATION);
+        $titre = self::remplir($sous->TITRE_PAGE ?: self::valeur('sous_titre'), self::nom($sous));
 
         if (! $commune) {
             return $titre;
@@ -74,7 +74,16 @@ class TextesAnnuaire
 
     public static function texteSousCategorie(SousCategorie $sous): HtmlString
     {
-        return self::html(self::remplir($sous->DESCRIPTIF ?: self::valeur('sous_texte'), $sous->DESIGNATION));
+        return self::html(self::remplir($sous->DESCRIPTIF ?: self::valeur('sous_texte'), self::nom($sous)));
+    }
+
+    /**
+     * Nom au pluriel tel qu'il se lit dans « Annuaire des {nom} » : celui saisi dans le backoffice,
+     * sinon la forme automatique (« Commissaire de Justice » → « Commissaires de Justice »).
+     */
+    public static function nom(CategorieAnnuaire|SousCategorie $element): string
+    {
+        return trim((string) $element->NOM_PLURIEL) ?: PlurielAnnuaire::de($element->DESIGNATION);
     }
 
     private static function remplir(string $gabarit, ?string $nom): string

@@ -55,7 +55,7 @@ class TextesAnnuaireTest extends SiteTestCase
         ])->assertRedirect('/admin/apparence/annuaire');
 
         $this->get('/annuaire')->assertSee('Annuaire Pratik : 0 entreprises')->assertSee('Premier paragraphe.');
-        $this->get('/annuaire/sante')->assertSee('Les Santé en Côte d&#039;Ivoire', false)->assertSee('Toutes les rubriques Santé.');
+        $this->get('/annuaire/sante')->assertSee('Les Professionnels de la Santé en Côte d&#039;Ivoire', false)->assertSee('Toutes les rubriques Professionnels de la Santé.');
 
         // Titre et texte propres à une catégorie (Admin › Catégories) : ils remplacent le gabarit.
         $this->actingAs($admin)->put('/admin/categories/'.$c->ID, [
@@ -65,6 +65,33 @@ class TextesAnnuaireTest extends SiteTestCase
 
         // Sans texte propre, la sous-catégorie prend le texte par défaut.
         $this->get('/annuaire/sante/pharmacies')->assertSee("Retrouvez les Pharmacies de Côte d'Ivoire", false);
+    }
+
+    public function test_le_nom_est_au_pluriel_dans_annuaire_des(): void
+    {
+        [$c, $s] = $this->rubrique('Activités juridiques', 'Commissaire de Justice');
+
+        $this->get('/annuaire/activites-juridiques/commissaire-de-justice')->assertOk()
+            ->assertSee('<h1', false)
+            ->assertSee('Annuaire des Commissaires de Justice de Côte d&#039;Ivoire', false)
+            ->assertDontSee('Annuaire des Commissaire de Justice', false);
+
+        // Le backoffice peut corriger la forme (Admin › Sous-catégories).
+        $admin = User::factory()->create(['role_id' => 2, 'active' => 1]);
+        $this->actingAs($admin)->put('/admin/sous-categories/'.$s->ID, [
+            'categorie_id' => $c->ID, 'designation' => 'Commissaire de Justice', 'lien' => 'commissaire-de-justice',
+            'nom_pluriel' => 'Commissaires de Justice et Huissiers', 'activation' => '1',
+        ])->assertRedirect();
+        $this->assertSame('Commissaires de Justice et Huissiers', $s->fresh()->NOM_PLURIEL);
+        $this->get('/annuaire/activites-juridiques/commissaire-de-justice')
+            ->assertSee('Annuaire des Commissaires de Justice et Huissiers de Côte d&#039;Ivoire', false);
+
+        // Identique à la forme automatique : rien n'est enregistré.
+        $this->actingAs($admin)->put('/admin/sous-categories/'.$s->ID, [
+            'categorie_id' => $c->ID, 'designation' => 'Commissaire de Justice', 'lien' => 'commissaire-de-justice',
+            'nom_pluriel' => 'Commissaires de Justice', 'activation' => '1',
+        ])->assertRedirect();
+        $this->assertNull($s->fresh()->NOM_PLURIEL);
     }
 
     public function test_le_gabarit_doit_contenir_le_nom(): void

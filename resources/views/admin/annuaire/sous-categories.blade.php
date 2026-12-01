@@ -34,6 +34,7 @@
                     @forelse ($sousCategories as $s)
                         <tr>
                             <td><span class="font-medium">{{ $s->DESIGNATION }}</span>@unless ($s->ACTIVATION)<span class="tag ml-1 text-danger">inactive</span>@endunless
+                                <p class="text-xs text-muted">Annuaire des {{ \App\Support\TextesAnnuaire::nom($s) }}</p>
                                 <p class="text-xs text-muted">/annuaire/{{ $s->categorie?->LIEN }}/{{ $s->LIEN }}</p></td>
                             <td class="text-xs">{{ $s->categorie?->DESIGNATION }}</td>
                             <td class="text-right tabular-nums">{{ number_format($comptes[$s->ID] ?? 0, 0, ',', ' ') }}</td>

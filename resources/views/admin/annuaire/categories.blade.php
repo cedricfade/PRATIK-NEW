@@ -8,6 +8,7 @@
         <h2 class="font-sans text-base font-semibold">Nouvelle catégorie</h2>
         <div><label class="label">Nom</label><input name="designation" value="{{ old('designation') }}" class="input" required></div>
         <div><label class="label">Lien (laisser vide = automatique)</label><input name="lien" class="input" placeholder="sante"></div>
+        <div><label class="label">Au pluriel, dans « Annuaire des … » <span class="font-normal text-muted">(vide = automatique)</span></label><input name="nom_pluriel" value="{{ old('nom_pluriel') }}" class="input" maxlength="200" placeholder="Professionnels de la Santé"></div>
         <div><label class="label">Titre de la page <span class="font-normal text-muted">(facultatif)</span></label><input name="titre_page" value="{{ old('titre_page') }}" class="input" maxlength="200" placeholder="Vide = « Annuaire des … de Côte d'Ivoire »"></div>
         <div><label class="label">Texte sous le titre <span class="font-normal text-muted">(facultatif)</span></label><textarea name="descriptif" rows="2" class="input">{{ old('descriptif') }}</textarea></div>
         <div><label class="label">Description pour Google</label><textarea name="description" rows="2" class="input" maxlength="300">{{ old('description') }}</textarea></div>
@@ -22,13 +23,18 @@
                 @foreach ($categories as $c)
                     <tr x-data="{ edit: false }">
                         <td>
-                            <span x-show="!edit" class="font-medium">{{ $c->DESIGNATION }}</span>
+                            <div x-show="!edit">
+                                <span class="font-medium">{{ $c->DESIGNATION }}</span>
+                                <p class="text-xs text-muted">Annuaire des {{ \App\Support\TextesAnnuaire::nom($c) }}</p>
+                            </div>
                             <form x-show="edit" x-cloak method="POST" action="{{ route('admin.categories.update', $c->ID) }}" class="grid gap-2">
                                 @csrf @method('PUT')
                                 <input name="designation" value="{{ $c->DESIGNATION }}" class="input py-1.5" required>
                                 <input name="lien" value="{{ $c->LIEN }}" class="input py-1.5">
-                                <label class="label mb-0 mt-1">Titre de la page <span class="font-normal text-muted">(vide = « {{ \App\Support\TextesAnnuaire::titreCategorie(new \App\Models\CategorieAnnuaire(['DESIGNATION' => $c->DESIGNATION])) }} »)</span></label>
-                                <input name="titre_page" value="{{ $c->TITRE_PAGE }}" class="input py-1.5" maxlength="200" placeholder="Annuaire des {{ $c->DESIGNATION }} de Côte d'Ivoire">
+                                <label class="label mb-0 mt-1">Au pluriel, dans « Annuaire des … » <span class="font-normal text-muted">(vide = « {{ \App\Support\PlurielAnnuaire::de($c->DESIGNATION) }} »)</span></label>
+                                <input name="nom_pluriel" value="{{ $c->NOM_PLURIEL }}" class="input py-1.5" maxlength="200" placeholder="{{ \App\Support\PlurielAnnuaire::de($c->DESIGNATION) }}">
+                                <label class="label mb-0 mt-1">Titre de la page <span class="font-normal text-muted">(vide = « {{ \App\Support\TextesAnnuaire::titreCategorie(new \App\Models\CategorieAnnuaire(['DESIGNATION' => $c->DESIGNATION, 'NOM_PLURIEL' => $c->NOM_PLURIEL])) }} »)</span></label>
+                                <input name="titre_page" value="{{ $c->TITRE_PAGE }}" class="input py-1.5" maxlength="200" placeholder="{{ \App\Support\TextesAnnuaire::titreCategorie(new \App\Models\CategorieAnnuaire(['DESIGNATION' => $c->DESIGNATION, 'NOM_PLURIEL' => $c->NOM_PLURIEL])) }}">
                                 <label class="label mb-0 mt-1">Texte sous le titre <span class="font-normal text-muted">(vide = texte par défaut)</span></label>
                                 <textarea name="descriptif" rows="3" class="input py-1.5">{{ $c->DESCRIPTIF }}</textarea>
                                 <label class="label mb-0 mt-1">Description pour Google</label>

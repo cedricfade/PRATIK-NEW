@@ -7,6 +7,7 @@ use App\Models\CategorieAnnuaire;
 use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
 use App\Support\Media;
+use App\Support\PlurielAnnuaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +113,7 @@ class SousCategorieController extends Controller
             'categorie_id' => ['required', 'integer', 'exists:categorie_annuaires,ID'],
             'designation' => ['required', 'string', 'max:100'],
             'lien' => ['required', 'string', 'max:100', Rule::unique('sous_categorie', 'LIEN')->where('CATEGORIE_ID', $request->integer('categorie_id'))->ignore($sous?->ID, 'ID')],
+            'nom_pluriel' => ['nullable', 'string', 'max:200'],
             'titre_page' => ['nullable', 'string', 'max:200'],
             'descriptif' => ['nullable', 'string', 'max:5000'],
             'metas' => ['nullable', 'string', 'max:5000'],
@@ -124,11 +126,20 @@ class SousCategorieController extends Controller
             'CATEGORIE_ID' => $data['categorie_id'],
             'DESIGNATION' => $data['designation'],
             'LIEN' => $data['lien'],
+            'NOM_PLURIEL' => $this->nomPluriel($data),
             'TITRE_PAGE' => $data['titre_page'] ?? null,
             'DESCRIPTIF' => $data['descriptif'] ?? null,
             'METAS' => $data['metas'] ?? null,
             'LIEN_PUB' => $data['lien_pub'] ?? null,
             'ACTIVATION' => $request->boolean('activation', true) ? 1 : 0,
         ];
+    }
+
+    /** Vide ou identique à la forme automatique : on n'enregistre rien (la forme suivra un changement de nom). */
+    private function nomPluriel(array $data): ?string
+    {
+        $nom = trim((string) ($data['nom_pluriel'] ?? ''));
+
+        return $nom !== '' && $nom !== PlurielAnnuaire::de($data['designation']) ? $nom : null;
     }
 }

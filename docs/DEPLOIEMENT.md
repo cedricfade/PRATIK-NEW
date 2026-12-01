@@ -22,6 +22,7 @@ gardent leurs mots de passe.
 | `2026_11_25_000700_create_pubs_app_table` | Nouvelle table des bannières publicitaires de l'application mobile (Admin › Apparence › Application mobile). |
 | `2026_12_01_000100_create_publicites_table` | Nouvelle table des publicités du site (Admin › Publicités du site) : fenêtres par menu et visuels de la colonne de droite de l'annuaire. |
 | `2026_12_01_000200_add_textes_pages_to_annuaire_categories` | Ajoute les colonnes vides `TITRE_PAGE` (et `DESCRIPTIF` pour les catégories) : titre et texte propres à une catégorie ou sous-catégorie. Les textes existants (`DESCRIPTIF` des sous-catégories) sont repris tels quels. |
+| `2026_12_01_000300_add_nom_pluriel_to_annuaire_categories` | Ajoute la colonne vide `NOM_PLURIEL` : forme au pluriel dans « Annuaire des … » (« Commissaires de Justice »). Vide = forme automatique. |
 | `…_create_oauth_*` (Passport) | Crée les tables de jetons pour l'application mobile. |
 
 Aucune table, colonne ou ligne existante n'est supprimée ni renommée. Chaque migration vérifie ce

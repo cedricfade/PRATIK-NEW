@@ -9,7 +9,7 @@
 
 @section('title', $titrePage)
 @section('pub_categorie', (string) $categorie->ID)
-@section('description', $sousCategorie->DESCRIPTIF ?: 'Liste des '.mb_strtolower($sousCategorie->DESIGNATION).($commune ? ' à '.$commune->DESIGNATION : ' en Côte d\'Ivoire').' : adresses, téléphones et plans d\'accès sur Pratik.')
+@section('description', $sousCategorie->DESCRIPTIF ?: 'Liste des '.\App\Support\TextesAnnuaire::nom($sousCategorie).($commune ? ' à '.$commune->DESIGNATION : ' en Côte d\'Ivoire').' : adresses, téléphones et plans d\'accès sur Pratik.')
 @section('canonical', $entreprises->currentPage() > 1 ? $entreprises->url($entreprises->currentPage()) : route('annuaire.sous-categorie', [$categorie->LIEN, $sousCategorie->LIEN]).($commune ? '?commune='.urlencode($commune->LIEN) : ''))
 
 @section('content')
