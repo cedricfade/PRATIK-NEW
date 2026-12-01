@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
-use App\Models\CategorieAnnuaire;
-use App\Models\Commune;
 use App\Models\Entreprise;
 use App\Models\Immobilier;
 use App\Models\News;
@@ -21,14 +19,6 @@ class HomeController extends Controller
         $aujourdhui = now()->toDateString();
 
         // Tous les blocs sont mis en cache : la page d'accueil reste rapide même avec 100 000 fiches.
-        $partenaires = Cache::remember('home:partenaires', 3600, fn () => Entreprise::query()
-            ->fichesAnnuaire()
-            ->whereHas('annuaire', fn ($q) => $q->where('VIP', 1)->whereNotNull('LOGO')->where('LOGO', '!=', '')->whereRaw('LOGO NOT REGEXP ?', ['^(logo_entrprise_default|default-logo-flou[0-9]*|default)\\.']))
-            ->with(['annuaire:ID,ENTREPRISE_ID,LOGO,LOGO1,CLIENT,VIP', 'commune:ID,DESIGNATION'])
-            ->inRandomOrder()
-            ->limit(12)
-            ->get(['ID', 'TITRE', 'LIEN', 'COMMUNE_ID', 'ACTIVITE']));
-
         $gardesParCommune = Cache::remember('home:gardes:'.$aujourdhui, 600, fn () => PharmacieGarde::enCours($aujourdhui)
             ->join('entreprises', 'entreprises.ID', '=', 'pharmacie_garde.ENTREPRISE_ID')
             ->join('communes', 'communes.ID', '=', 'entreprises.COMMUNE_ID')
@@ -66,13 +56,19 @@ class HomeController extends Controller
             'unes' => News::titrologie()->count(),
         ]);
 
-        $communes = Cache::remember('communes:liste', 86400, fn () => Commune::where('DESIGNATION', '!=', '')->orderBy('DESIGNATION')->get(['ID', 'DESIGNATION', 'LIEN']));
-
-        $categories = CategorieAnnuaire::avecTotaux();
+        // Les entreprises les plus suivies : fiches de clients (TOP 12) avec un vrai logo, les plus consultées.
+        $plusSuivies = Cache::remember('home:plus-suivies', 3600, fn () => Entreprise::query()
+            ->fichesAnnuaire()
+            ->where('entreprises.LIEN', '!=', '')
+            ->whereHas('annuaire', fn ($q) => $q->where('VIP', 1)->where('LOGO', '!=', '')->whereRaw('LOGO NOT REGEXP ?', ['^(logo_entrprise_default|default-logo-flou[0-9]*|default)\\.']))
+            ->with(['annuaire:ID,ENTREPRISE_ID,LOGO,LOGO1,CLIENT,VIP', 'commune:ID,DESIGNATION'])
+            ->orderByRaw('(COALESCE(entreprises.COMPTEUR, 0) + COALESCE(entreprises.VUES_BONUS, 0)) DESC')
+            ->limit(16)
+            ->get(['ID', 'TITRE', 'LIEN', 'COMMUNE_ID', 'ACTIVITE', 'COMPTEUR', 'VUES_BONUS']));
 
         $hero = Hero::pour('accueil', $chiffres);
         $chiffresHero = Hero::chiffres();
 
-        return view('site.home', compact('categories', 'partenaires', 'gardesParCommune', 'unes', 'biens', 'chiffres', 'communes', 'hero', 'chiffresHero'));
+        return view('site.home', compact('plusSuivies', 'gardesParCommune', 'unes', 'biens', 'chiffres', 'hero', 'chiffresHero'));
     }
 }

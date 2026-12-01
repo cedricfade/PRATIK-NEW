@@ -86,33 +86,17 @@
         </section>
     @endif
 
-    {{-- 2. L'annuaire par secteur --}}
-    <section class="container-page pt-16 sm:pt-20">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <p class="eyebrow">Annuaire Pratik</p>
-                <h2 class="section-title mt-2">Trouvez un professionnel par secteur</h2>
-            </div>
-            <a href="{{ route('annuaire.index') }}" class="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-                Tout l'annuaire <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-0.5" />
-            </a>
+    {{-- Bandeau animé « Premier annuaire professionnel digital en Côte d'Ivoire ».
+         Sur mobile, le GIF (lourd et illisible en petit) est remplacé par le même texte. --}}
+    <div class="border-b border-line bg-white">
+        <div class="container-page py-2 sm:py-3">
+            <picture>
+                <source media="(max-width: 639px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                <img src="{{ asset('brand/annuaire-digital.gif') }}" alt="Premier annuaire professionnel digital en Côte d'Ivoire" width="1600" height="80" class="mx-auto hidden h-auto w-full max-w-5xl sm:block">
+            </picture>
+            <p class="py-1.5 text-center text-[15px] font-extrabold tracking-tight sm:hidden" aria-hidden="true">Premier <span class="text-amber-deep">annuaire professionnel digital</span> en Côte d'Ivoire</p>
         </div>
-        <ul class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            @foreach ($categories as $categorie)
-                <li>
-                    <a href="{{ route('annuaire.categorie', $categorie->LIEN) }}" class="group flex h-full flex-col gap-4 rounded-2xl border border-line bg-white p-4 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-[var(--shadow-lift)] sm:p-5">
-                        <span class="grid size-11 place-items-center rounded-xl bg-amber-wash text-ink transition group-hover:bg-amber">
-                            <x-icon :name="$categorie->icone" class="size-[22px]" />
-                        </span>
-                        <span>
-                            <span class="block leading-snug font-bold text-ink">{{ $categorie->DESIGNATION }}</span>
-                            <span class="mt-0.5 block text-[13px] text-muted">{{ number_format($categorie->total, 0, ',', ' ') }} entreprises</span>
-                        </span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </section>
+    </div>
 
     {{-- 3. Le quotidien : pharmacies de garde, presse, papiers, vols --}}
     <section class="container-page pt-16 sm:pt-20">
@@ -196,37 +180,40 @@
         </div>
     </section>
 
-    {{-- 4. Entreprises partenaires (TOP 12) --}}
-    @if ($partenaires->isNotEmpty())
-        <section class="container-page pt-16 sm:pt-20">
-            <div class="flex flex-wrap items-end justify-between gap-4">
+    {{-- 4. Les entreprises les plus suivies (fiches les plus consultées), en défilement --}}
+    @if ($plusSuivies->isNotEmpty())
+        <section class="pt-16 sm:pt-20" aria-labelledby="titre-plus-suivies">
+            <div class="container-page flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="eyebrow">Ils sont sur Pratik</p>
-                    <h2 class="section-title mt-2">Nos entreprises partenaires</h2>
+                    <p class="eyebrow">Annuaire Pratik</p>
+                    <h2 id="titre-plus-suivies" class="section-title mt-2">Les entreprises les plus suivies</h2>
+                    <p class="mt-1 text-sm text-muted">Les fiches les plus consultées par les visiteurs de Pratik.</p>
                 </div>
-                <a href="{{ route('souscription') }}" class="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-                    Devenir partenaire <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-0.5" />
+                <a href="{{ route('annuaire.index') }}" class="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    Tout l'annuaire <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-0.5" />
                 </a>
             </div>
-            <ul class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                @foreach ($partenaires as $entreprise)
-                    <li>
-                        <a href="{{ route('annuaire.fiche', $entreprise->LIEN) }}" class="group flex h-full flex-col rounded-2xl border border-line bg-white p-4 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-[var(--shadow-lift)] sm:p-5">
-                            <div class="flex items-start justify-between gap-2">
-                                <x-logo-tile :src="$entreprise->annuaire?->logo_url" :name="$entreprise->TITRE" size="size-12 sm:size-16" />
-                                <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber px-2 py-0.5 text-[10px] font-extrabold tracking-wide whitespace-nowrap text-ink" title="Entreprise partenaire de Pratik"><x-icon name="crown" class="size-3" /> TOP 12</span>
-                            </div>
-                            <p class="mt-4 line-clamp-2 leading-snug font-bold text-ink">{{ $entreprise->TITRE }}</p>
-                            @if ($entreprise->ACTIVITE)
-                                <p class="mt-1 line-clamp-1 text-[13px] text-muted">{{ trim($entreprise->ACTIVITE, " ,") }}</p>
-                            @endif
-                            @if ($entreprise->commune)
-                                <p class="mt-auto flex items-center gap-1 pt-3 text-xs font-medium text-ink/60"><x-icon name="map-pin" class="size-3.5" /> {{ $entreprise->commune->DESIGNATION }}</p>
-                            @endif
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
+            <div class="group mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_5%,#000_95%,transparent)] motion-reduce:overflow-x-auto">
+                <ul class="flex w-max animate-defiler py-2 group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:animate-none">
+                    @foreach ([false, true] as $copie)
+                        @foreach ($plusSuivies as $entreprise)
+                            <li class="w-56 shrink-0 pr-4" @if ($copie) aria-hidden="true" @endif>
+                                <a href="{{ route('annuaire.fiche', $entreprise->LIEN) }}" @if ($copie) tabindex="-1" @endif
+                                   class="flex h-full flex-col rounded-2xl border border-line bg-white p-4 transition hover:border-ink/25 hover:shadow-[var(--shadow-lift)]">
+                                    <span class="grid h-20 place-items-center rounded-xl bg-white">
+                                        <x-logo-tile :src="$entreprise->annuaire?->logo_url" :name="$entreprise->TITRE" size="h-20 w-full border-0" />
+                                    </span>
+                                    <span class="mt-3 line-clamp-1 text-sm font-bold text-ink">{{ $entreprise->TITRE }}</span>
+                                    <span class="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
+                                        <span class="truncate">{{ $entreprise->commune?->DESIGNATION }}</span>
+                                        <span class="inline-flex shrink-0 items-center gap-1 font-semibold text-ink/70"><x-icon name="eye" class="size-3.5" /> {{ number_format($entreprise->vues_affichees, 0, ',', ' ') }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                        @endforeach
+                    @endforeach
+                </ul>
+            </div>
         </section>
     @endif
 
