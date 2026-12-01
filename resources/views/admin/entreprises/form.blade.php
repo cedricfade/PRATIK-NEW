@@ -6,12 +6,16 @@
     $onglets = ['infos' => 'Identité', 'contacts' => 'Contacts & localisation', 'presentation' => 'Présentation'];
     if ($entreprise->exists) {
         $onglets += ['thematiques' => 'Rubriques ('.$thematiques->count().')', 'galerie' => 'Galerie ('.$photos->count().')', 'departements' => 'Services ('.$departements->count().')'];
+    } else {
+        $onglets['galerie'] = 'Galerie photos'; // à la création, les photos partent avec le formulaire principal
     }
+    $ongletsFormulaire = $entreprise->exists ? ['infos', 'contacts', 'presentation'] : ['infos', 'contacts', 'presentation', 'galerie'];
     $ongletInitial = request('onglet', $errors->hasAny(['tel_1', 'email_1', 'email_2', 'latitude', 'longitude']) ? 'contacts' : 'infos');
 @endphp
 
 @section('content')
-<div x-data="{ onglet: @js(array_key_exists($ongletInitial, $onglets) ? $ongletInitial : 'infos') }">
+<div x-data="{ onglet: @js(array_key_exists($ongletInitial, $onglets) ? $ongletInitial : 'infos'), nbPhotos: 0, envoi: false }"
+     @galerie-change="nbPhotos = $event.detail" @pageshow.window="envoi = false">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <a href="{{ route('admin.entreprises.index') }}" class="text-sm text-muted hover:text-ink">← Toutes les entreprises</a>
         @if ($entreprise->exists)
@@ -24,18 +28,21 @@
 
     <nav class="mb-4 flex flex-wrap gap-1 border-b border-line">
         @foreach ($onglets as $cle => $label)
-            <button type="button" @click="onglet = '{{ $cle }}'" :class="onglet === '{{ $cle }}' ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium">{{ $label }}</button>
+            <button type="button" @click="onglet = '{{ $cle }}'" :class="onglet === '{{ $cle }}' ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium">{{ $label }}@if ($cle === 'galerie' && ! $entreprise->exists)<span x-show="nbPhotos" x-cloak x-text="' (' + nbPhotos + ')'"></span>@endif</button>
         @endforeach
     </nav>
 
-    {{-- Formulaire principal (3 premiers onglets) --}}
+    {{-- Formulaire principal (3 premiers onglets, + la galerie à la création).
+         Un champ obligatoire vide dans un onglet masqué : on affiche cet onglet. --}}
     <form method="POST" enctype="multipart/form-data" action="{{ $entreprise->exists ? route('admin.entreprises.update', $entreprise->ID) : route('admin.entreprises.store') }}"
-          x-show="['infos','contacts','presentation'].includes(onglet)">
+          x-show="@js($ongletsFormulaire).includes(onglet)"
+          @invalid.capture="onglet = $event.target.closest('[data-onglet]')?.dataset.onglet ?? onglet"
+          @submit="envoi = true">
         @csrf
         @if ($entreprise->exists) @method('PUT') @endif
         @if ($pourPharmacie)<input type="hidden" name="ajouter_pharmacie" value="1">@endif
 
-        <div class="card grid gap-4 p-5 md:grid-cols-2" x-show="onglet === 'infos'">
+        <div class="card grid gap-4 p-5 md:grid-cols-2" x-show="onglet === 'infos'" data-onglet="infos">
             <div class="md:col-span-2"><label class="label">Raison sociale *</label><input name="titre" value="{{ $v('titre', $entreprise->TITRE) }}" class="input" required></div>
             <div><label class="label">Sigle</label><input name="sigle" value="{{ $v('sigle', $entreprise->SIGLE) }}" class="input"></div>
             <div><label class="label">Type *</label>
@@ -96,7 +103,7 @@
             @endif
         </div>
 
-        <div class="card grid gap-4 p-5 md:grid-cols-4" x-show="onglet === 'contacts'" x-cloak>
+        <div class="card grid gap-4 p-5 md:grid-cols-4" x-show="onglet === 'contacts'" x-cloak data-onglet="contacts">
             <div><label class="label">Téléphone fixe 1</label><input name="tel_1" value="{{ $v('tel_1', $annuaire->TEL_1) }}" class="input"></div>
             <div><label class="label">Téléphone fixe 2</label><input name="tel_2" value="{{ $v('tel_2', $annuaire->TEL_2) }}" class="input"></div>
             <div><label class="label">Mobile 1</label><input name="cel_1" value="{{ $v('cel_1', $annuaire->CEL_1) }}" class="input"></div>
@@ -120,9 +127,11 @@
             <div><label class="label">X (Twitter)</label><input name="tweeter" value="{{ $v('tweeter', $annuaire->TWEETER) }}" class="input"></div>
         </div>
 
-        <div class="card grid gap-4 p-5 md:grid-cols-2" x-show="onglet === 'presentation'" x-cloak>
+        <div class="card grid gap-4 p-5 md:grid-cols-2" x-show="onglet === 'presentation'" x-cloak data-onglet="presentation">
             <div class="md:col-span-2"><label class="label">Résumé (affiché dans les listes)</label><textarea name="resume" rows="2" maxlength="1500" class="input">{{ $v('resume', $annuaire->RESUME) }}</textarea></div>
-            <div class="md:col-span-2"><label class="label">Description</label><textarea name="description" rows="8" class="input">{{ $v('description', $annuaire->DESCRIPTION) }}</textarea></div>
+            <x-admin.editeur class="md:col-span-2" name="description" label="Description" :value="$v('description', $annuaire->DESCRIPTION)"
+                             placeholder="Présentez l'entreprise : activités, savoir-faire, services, horaires…"
+                             aide="Affichée sur la fiche publique, rubrique « Présentation ». Titres, listes et liens sont repris tels quels ; les couleurs et polices collées depuis Word sont retirées." />
             <div class="md:col-span-2"><label class="label">Mots-clés</label><textarea name="mot_cle" rows="2" class="input">{{ $v('mot_cle', $annuaire->MOT_CLE) }}</textarea></div>
             <div><label class="label">Nature</label>
                 <select name="nature_id" class="input"><option value="">—</option>@foreach ($natures as $n)<option value="{{ $n->ID }}" @selected($v('nature_id', $annuaire->NATURE_ID) == $n->ID)>{{ $n->DESIGNATION }}</option>@endforeach</select>
@@ -131,9 +140,17 @@
             <div class="md:col-span-2"><label class="label">Visite 3D (lien)</label><input name="video_3d" value="{{ $v('video_3d', $annuaire->VIDEO_3D) }}" class="input"></div>
         </div>
 
+        @unless ($entreprise->exists)
+            <section class="card p-5" x-show="onglet === 'galerie'" x-cloak data-onglet="galerie" aria-labelledby="titre-galerie">
+                <h2 id="titre-galerie" class="text-base font-semibold">Galerie photos</h2>
+                <p class="mt-1 mb-4 text-sm text-muted">Ces photos sont enregistrées avec l'entreprise et apparaissent dans la galerie de sa fiche publique. Vous pourrez en ajouter ou en retirer ensuite, dans l'onglet « Galerie ».</p>
+                @include('admin.entreprises._galerie-upload', ['nom' => 'galerie', 'creation' => true])
+            </section>
+        @endunless
+
         <div class="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-[#f6f4ef]/95 py-3">
             <a href="{{ route('admin.entreprises.index') }}" class="btn-ghost">Annuler</a>
-            <button class="btn-ink">{{ $entreprise->exists ? 'Enregistrer' : 'Créer l\'entreprise' }}</button>
+            <button class="btn-ink" :disabled="envoi">{{ $entreprise->exists ? 'Enregistrer' : 'Créer l\'entreprise' }}</button>
         </div>
     </form>
 
@@ -168,12 +185,13 @@
 
         {{-- Galerie --}}
         <section class="card p-5" x-show="onglet === 'galerie'" x-cloak>
-            <form method="POST" enctype="multipart/form-data" action="{{ route('admin.entreprises.photos.store', $entreprise->ID) }}" class="flex flex-wrap items-end gap-3">
+            <form method="POST" enctype="multipart/form-data" action="{{ route('admin.entreprises.photos.store', $entreprise->ID) }}">
                 @csrf
-                <div><label class="label">Ajouter des photos</label><input type="file" name="photos[]" multiple accept="image/*" class="text-sm" required></div>
-                <button class="btn-ink"><x-icon name="upload" class="size-4" /> Envoyer</button>
+                <h2 class="mb-3 text-base font-semibold">Ajouter des photos</h2>
+                @include('admin.entreprises._galerie-upload', ['nom' => 'photos', 'bouton' => 'Envoyer les photos'])
             </form>
-            <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            <h2 class="mt-8 mb-3 border-t border-line pt-5 text-base font-semibold">Photos en ligne ({{ $photos->count() }})</h2>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 @forelse ($photos as $photo)
                     <figure class="group relative overflow-hidden rounded-lg border border-line bg-sand">
                         <img src="{{ $photo->url }}" alt="" class="aspect-square w-full object-cover" loading="lazy">

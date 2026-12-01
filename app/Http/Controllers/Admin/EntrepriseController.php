@@ -85,7 +85,10 @@ class EntrepriseController extends Controller
             if ($request->hasFile('logo')) {
                 $donnees['LOGO'] = Media::store($request->file('logo'), 'logos', '', 800);
             }
-            Annuaire::create($donnees);
+            $annuaire = Annuaire::create($donnees);
+
+            // Photos choisies dès la création (bloc « Galerie photos » du formulaire).
+            $this->ajouterPhotos($annuaire, $request->file('galerie', []));
 
             if ($request->boolean('ajouter_pharmacie')) {
                 $sousCategorie = SousCategorie::find(config('pratik.pharmacie_sous_categorie'));
@@ -101,8 +104,10 @@ class EntrepriseController extends Controller
 
         $this->viderCacheAccueil();
 
+        $photos = count($request->file('galerie', []));
+
         return redirect()->route('admin.entreprises.edit', [$entreprise->ID, 'onglet' => 'thematiques'])
-            ->with('success', 'Entreprise créée. Rattachez-la maintenant à ses rubriques de l\'annuaire.');
+            ->with('success', 'Entreprise créée'.($photos ? " avec {$photos} photo(s) dans sa galerie" : '').'. Rattachez-la maintenant à ses rubriques de l\'annuaire.');
     }
 
     public function edit(Entreprise $entreprise): View
@@ -174,15 +179,25 @@ class EntrepriseController extends Controller
 
     public function storePhotos(Request $request, Entreprise $entreprise): RedirectResponse
     {
-        $request->validate(['photos' => ['required', 'array', 'max:20'], 'photos.*' => ['image', 'max:6144']]);
+        $request->validate(
+            ['photos' => ['required', 'array', 'max:'.EntrepriseRequest::MAX_PHOTOS], 'photos.*' => EntrepriseRequest::REGLES_PHOTO],
+            attributes: ['photos' => 'photos', 'photos.*' => 'photo'],
+        );
 
         $annuaire = $entreprise->annuaire()->firstOrCreate(['ENTREPRISE_ID' => $entreprise->ID], ['CLIENT' => 'NON']);
+        $nombre = $this->ajouterPhotos($annuaire, $request->file('photos'));
 
-        foreach ($request->file('photos') as $photo) {
+        return redirect()->route('admin.entreprises.edit', [$entreprise->ID, 'onglet' => 'galerie'])->with('success', $nombre.' photo(s) ajoutée(s).');
+    }
+
+    /** Enregistre les photos envoyées dans la galerie de la fiche (images/galerie, préfixe GAL). */
+    private function ajouterPhotos(Annuaire $annuaire, array $fichiers): int
+    {
+        foreach ($fichiers as $photo) {
             PhotoAnnuaire::create(['ANNUAIRE_ID' => $annuaire->ID, 'IMAGE' => Media::store($photo, 'galerie', 'GAL')]);
         }
 
-        return redirect()->route('admin.entreprises.edit', [$entreprise->ID, 'onglet' => 'galerie'])->with('success', count($request->file('photos')).' photo(s) ajoutée(s).');
+        return count($fichiers);
     }
 
     public function destroyPhoto(Entreprise $entreprise, PhotoAnnuaire $photo): RedirectResponse

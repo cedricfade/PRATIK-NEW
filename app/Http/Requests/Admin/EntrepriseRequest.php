@@ -2,14 +2,31 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\HtmlPropre;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class EntrepriseRequest extends FormRequest
 {
+    /** Galerie : 20 photos max par envoi, JPG/PNG/WebP de 6 Mo max (aussi utilisé par storePhotos). */
+    public const MAX_PHOTOS = 20;
+
+    public const REGLES_PHOTO = ['image', 'mimes:jpg,jpeg,png,webp', 'max:6144'];
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * La description vient de l'éditeur de texte riche : elle est nettoyée (balises et
+     * liens autorisés seulement) avant d'être validée puis enregistrée.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('description')) {
+            $this->merge(['description' => HtmlPropre::pourEnregistrement($this->input('description'))]);
+        }
     }
 
     public function rules(): array
@@ -59,6 +76,8 @@ class EntrepriseRequest extends FormRequest
             'video' => ['nullable', 'string', 'max:2000'],
             'video_3d' => ['nullable', 'string', 'max:2000'],
             'logo' => ['nullable', 'image', 'max:4096'],
+            'galerie' => ['nullable', 'array', 'max:'.self::MAX_PHOTOS],
+            'galerie.*' => self::REGLES_PHOTO,
             'supprimer_logo' => ['nullable', 'boolean'],
             'ajouter_pharmacie' => ['nullable', 'boolean'],
         ];
@@ -69,6 +88,7 @@ class EntrepriseRequest extends FormRequest
         return [
             'titre' => 'raison sociale', 'commune_id' => 'commune', 'type_id' => 'type', 'email_1' => 'e-mail principal',
             'email_2' => 'e-mail secondaire', 'siege_id' => 'siège', 'lien' => 'lien (URL)',
+            'galerie' => 'galerie photos', 'galerie.*' => 'photo de la galerie',
         ];
     }
 
