@@ -84,6 +84,14 @@ class PublicitesTest extends SiteTestCase
         $this->get('/news')->assertOk()->assertDontSee('pubFenetre', false);
     }
 
+    public function test_fenetre_de_la_page_d_accueil(): void
+    {
+        $this->pub(['format' => 'fenetre', 'page' => 'accueil', 'titre' => 'Pub accueil', 'lien' => 'https://www.annonceur.ci']);
+
+        $this->get('/')->assertOk()->assertSee('Pub accueil')->assertSee('pubFenetre', false);
+        $this->get('/annuaire')->assertOk()->assertDontSee('Pub accueil');
+    }
+
     public function test_fenetre_tous_les_menus_programmee_et_desactivee(): void
     {
         $this->pub(['format' => 'fenetre', 'page' => 'tout', 'titre' => 'Pub partout']);
