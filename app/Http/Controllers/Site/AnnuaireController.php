@@ -11,9 +11,11 @@ use App\Models\ContactEntreprise;
 use App\Models\Departement;
 use App\Models\Entreprise;
 use App\Models\Immobilier;
+use App\Models\Publicite;
 use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
 use App\Models\User;
+use App\Support\TextesAnnuaire;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,8 +50,10 @@ class AnnuaireController extends Controller
         });
 
         $communes = $this->communes();
+        $textes = TextesAnnuaire::accueil((int) $categories->sum('total'));
+        $pubs = Publicite::colonnePour();
 
-        return view('site.annuaire.index', compact('categories', 'communes'));
+        return view('site.annuaire.index', compact('categories', 'communes', 'textes', 'pubs'));
     }
 
     public function categorie(string $cat): View
@@ -74,7 +78,9 @@ class AnnuaireController extends Controller
             6,
         ));
 
-        return view('site.annuaire.categorie', compact('categorie', 'sousCategories', 'clients'));
+        $pubs = Publicite::colonnePour($categorie->ID);
+
+        return view('site.annuaire.categorie', compact('categorie', 'sousCategories', 'clients', 'pubs'));
     }
 
     public function sousCategorie(Request $request, string $cat, string $sous): View
@@ -112,7 +118,10 @@ class AnnuaireController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('site.annuaire.sous-categorie', compact('categorie', 'sousCategorie', 'entreprises', 'communes', 'commune', 'top12'));
+        // Visuels de la colonne de droite : les mêmes que ceux de la catégorie parente.
+        $pubs = Publicite::colonnePour($categorie->ID);
+
+        return view('site.annuaire.sous-categorie', compact('categorie', 'sousCategorie', 'entreprises', 'communes', 'commune', 'top12', 'pubs'));
     }
 
     public function fiche(string $lien): View
@@ -200,10 +209,10 @@ class AnnuaireController extends Controller
             dispatch(function () use ($emailEntreprise, $data, $entreprise) {
                 try {
                     Mail::raw(
-                    "Bonjour,\n\nVous avez reçu un message via votre fiche Pratik ({$entreprise->TITRE}).\n\n"
-                    ."De : {$data['nom']} ".($data['prenom'] ?? '')."\nTéléphone : {$data['contact']}\nE-mail : {$data['email']}\n"
-                    ."Objet : {$data['objet']}\n\n{$data['message']}\n\n— Pratik, l'annuaire pratique de Côte d'Ivoire",
-                    fn ($m) => $m->to($emailEntreprise)->replyTo($data['email'], $data['nom'])->subject('Pratik — '.$data['objet']),
+                        "Bonjour,\n\nVous avez reçu un message via votre fiche Pratik ({$entreprise->TITRE}).\n\n"
+                        ."De : {$data['nom']} ".($data['prenom'] ?? '')."\nTéléphone : {$data['contact']}\nE-mail : {$data['email']}\n"
+                        ."Objet : {$data['objet']}\n\n{$data['message']}\n\n— Pratik, l'annuaire pratique de Côte d'Ivoire",
+                        fn ($m) => $m->to($emailEntreprise)->replyTo($data['email'], $data['nom'])->subject('Pratik — '.$data['objet']),
                     );
                 } catch (\Throwable $e) {
                     Log::warning('Envoi du message entreprise impossible : '.$e->getMessage());

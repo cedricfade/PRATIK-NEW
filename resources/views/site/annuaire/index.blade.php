@@ -15,16 +15,17 @@
 @endphp
 
 @section('content')
-    <x-page-header title="Annuaire des entreprises" eyebrow="Côte d'Ivoire" :breadcrumbs="['Accueil' => route('home'), 'Annuaire' => null]">
-        {{ number_format($categories->sum('total'), 0, ',', ' ') }} entreprises classées par secteur. Cherchez par nom, par sigle ou par métier, puis affinez par commune.
+    <x-page-header :title="$textes['titre']" eyebrow="Annuaire Pratik" :breadcrumbs="['Accueil' => route('home'), 'Annuaire' => null]">
+        <div class="space-y-2">{{ $textes['texte'] }}</div>
         <x-slot:actions>
             <div class="max-w-3xl">@include('site.annuaire._recherche')</div>
         </x-slot:actions>
     </x-page-header>
 
-    <section class="container-page py-12">
+    <div @class(['container-page py-12', 'grid gap-10 lg:grid-cols-[1fr_300px]' => $pubs->isNotEmpty()])>
+    <section class="min-w-0">
         <h2 class="section-title">Parcourir par secteur</h2>
-        <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul @class(['mt-6 grid gap-3 sm:grid-cols-2', 'xl:grid-cols-3' => $pubs->isNotEmpty(), 'lg:grid-cols-3 xl:grid-cols-4' => $pubs->isEmpty()])>
             @foreach ($categories as $categorie)
                 <li>
                     <a href="{{ route('annuaire.categorie', $categorie->LIEN) }}" class="card card-hover group flex items-center gap-3 p-4">
@@ -49,4 +50,11 @@
             <a href="{{ route('souscription') }}" class="btn-ink">Inscrire ou mettre à jour ma fiche</a>
         </div>
     </section>
+
+    @if ($pubs->isNotEmpty())
+        <aside aria-label="Annonces">
+            <x-pubs-colonne :pubs="$pubs" class="lg:sticky lg:top-6" />
+        </aside>
+    @endif
+    </div>
 @endsection

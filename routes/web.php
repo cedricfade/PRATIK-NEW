@@ -7,6 +7,7 @@ use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\PapierController;
 use App\Http\Controllers\Site\PharmacieController;
+use App\Http\Controllers\Site\PubliciteController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\StatController;
 use App\Http\Controllers\Site\VolsController;
@@ -71,6 +72,9 @@ Route::middleware('throttle:60,1')->group(function () {
 });
 
 // --- SEO ------------------------------------------------------------------------
+// Clic sur une publicité (compté, puis redirection vers l'annonceur)
+Route::get('/pub/{publicite}', PubliciteController::class)->whereNumber('publicite')->middleware('throttle:60,1')->name('pub.clic');
+
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/sitemaps/pages.xml', [SitemapController::class, 'pages']);
 Route::get('/sitemaps/annuaire-rubriques.xml', [SitemapController::class, 'rubriques']);

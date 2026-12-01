@@ -31,7 +31,8 @@
                 ['Sources', 'admin.sources.index', 'list'],
             ],
             'Contenus' => [
-                ['Apparence (accueil)', 'admin.apparence.index', 'image'],
+                ['Apparence et textes', 'admin.apparence.index', 'image'],
+                ['Publicités du site', 'admin.publicites.index', 'megaphone'],
                 ['Vues (compteurs)', 'admin.vues.index', 'eye'],
                 ['Papiers administratifs', 'admin.papiers.index', 'file-text'],
             ],

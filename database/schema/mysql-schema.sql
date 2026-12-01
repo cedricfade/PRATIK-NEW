@@ -87,6 +87,8 @@ CREATE TABLE `categorie_annuaires` (
   `LIEN` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `DATE_LOG` date DEFAULT NULL,
   `USER` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `TITRE_PAGE` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `DESCRIPTIF` text COLLATE utf8mb4_unicode_ci,
   PRIMARY KEY (`ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -673,6 +675,29 @@ CREATE TABLE `photo_immobilier` (
   KEY `pk_photo_immobilier_bien` (`IMMOBILIER_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `publicites`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `publicites` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `format` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `page` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `categorie_id` int unsigned DEFAULT NULL,
+  `titre` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lien` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ordre` smallint unsigned NOT NULL DEFAULT '0',
+  `actif` tinyint(1) NOT NULL DEFAULT '1',
+  `debut` date DEFAULT NULL,
+  `fin` date DEFAULT NULL,
+  `clics` int unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `publicites_format_page_actif_index` (`format`,`page`,`actif`),
+  KEY `publicites_categorie_id_index` (`categorie_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `pubs_app`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -765,6 +790,7 @@ CREATE TABLE `sous_categorie` (
   `DATE_LOG` date DEFAULT NULL,
   `UTILISATEUR` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ACTIVATION` int DEFAULT NULL,
+  `TITRE_PAGE` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`ID`),
   KEY `pk_sous_categorie_categorie` (`CATEGORIE_ID`),
   KEY `pk_sous_categorie_lien` (`LIEN`)
@@ -975,3 +1001,5 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (12,'2026_11_25_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (13,'2026_11_25_000500_create_parametres_site_table',5);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (14,'2026_11_25_000600_add_vues_bonus_to_entreprises',6);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (15,'2026_11_25_000700_create_pubs_app_table',7);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (16,'2026_12_01_000100_create_publicites_table',8);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (17,'2026_12_01_000200_add_textes_pages_to_annuaire_categories',8);

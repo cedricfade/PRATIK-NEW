@@ -13,6 +13,7 @@
     </main>
 
     @include('partials.immo.footer')
+    @include('partials.pub-fenetre')
     @stack('scripts')
 </body>
 </html>

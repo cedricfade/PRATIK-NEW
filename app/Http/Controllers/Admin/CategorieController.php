@@ -63,8 +63,17 @@ class CategorieController extends Controller
             'description' => ['nullable', 'string', 'max:300'],
             'mots_cles' => ['nullable', 'string', 'max:250'],
             'lien' => ['required', 'string', 'max:100', Rule::unique('categorie_annuaires', 'LIEN')->ignore($categorie?->ID, 'ID')],
+            'titre_page' => ['nullable', 'string', 'max:200'],
+            'descriptif' => ['nullable', 'string', 'max:3000'],
         ]);
 
-        return ['DESIGNATION' => $data['designation'], 'DESCRIPTION' => $data['description'] ?? null, 'MOTS_CLES' => $data['mots_cles'] ?? null, 'LIEN' => $data['lien']];
+        return [
+            'DESIGNATION' => $data['designation'],
+            'DESCRIPTION' => $data['description'] ?? null,
+            'MOTS_CLES' => $data['mots_cles'] ?? null,
+            'LIEN' => $data['lien'],
+            'TITRE_PAGE' => $data['titre_page'] ?? null,
+            'DESCRIPTIF' => $data['descriptif'] ?? null,
+        ];
     }
 }

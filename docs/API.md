@@ -335,6 +335,7 @@ Limité à 5 envois par minute et par adresse IP (`429` au-delà).
 | Méthode | Chemin | Réponse |
 |---|---|---|
 | GET | `/lancement` | `{data: {pub: null}}` ou `{data: {pub: {image_url, lien, duree, fin, version}}}` : publicité plein écran à l'ouverture (Admin › Apparence › Application mobile) |
+| GET | `/publicites` | `{data: {fenetres: [...], colonnes: [...]}}` : publicités du site en ligne aujourd'hui (Admin › Publicités du site). Chaque élément : `id`, `format`, `page` (`tout`, `accueil`, `annuaire`, `pharmacies`, `immobilier`, `news`, `papiers`, `vols`), `categorie_id` (catégorie de l'annuaire ou `null`), `titre`, `image_url`, `lien` (URL qui compte le clic puis redirige, ou `null`). Fenêtre à ouvrir à l'entrée d'un menu : d'abord celle de la catégorie, puis celle du menu, puis `tout`. Visuels d'une catégorie : ceux de la catégorie, sinon ceux sans catégorie. |
 | GET | `/vols` | `aeroport` (ABJ par défaut), `date` (J-1 à J+2) → `departs`, `arrivees` (numero, compagnie, heure, heure_revisee, ville, iata, terminal, porte, statut), `aeroports`, `indisponible` |
 
 La réponse de `/accueil` contient aussi `pubs` : bannières du carrousel (`image_url`, `lien` en `https://…` ou `pratik://app/<écran>`, `titre`).

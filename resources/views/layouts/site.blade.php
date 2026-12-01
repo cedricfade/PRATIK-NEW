@@ -14,6 +14,7 @@
     </main>
 
     @include('partials.site.footer')
+    @include('partials.pub-fenetre')
     @stack('scripts')
 </body>
 </html>

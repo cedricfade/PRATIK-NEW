@@ -8,7 +8,9 @@
         <h2 class="font-sans text-base font-semibold">Nouvelle catégorie</h2>
         <div><label class="label">Nom</label><input name="designation" value="{{ old('designation') }}" class="input" required></div>
         <div><label class="label">Lien (laisser vide = automatique)</label><input name="lien" class="input" placeholder="sante"></div>
-        <div><label class="label">Description</label><textarea name="description" rows="2" class="input">{{ old('description') }}</textarea></div>
+        <div><label class="label">Titre de la page <span class="font-normal text-muted">(facultatif)</span></label><input name="titre_page" value="{{ old('titre_page') }}" class="input" maxlength="200" placeholder="Vide = « Annuaire des … de Côte d'Ivoire »"></div>
+        <div><label class="label">Texte sous le titre <span class="font-normal text-muted">(facultatif)</span></label><textarea name="descriptif" rows="2" class="input">{{ old('descriptif') }}</textarea></div>
+        <div><label class="label">Description pour Google</label><textarea name="description" rows="2" class="input" maxlength="300">{{ old('description') }}</textarea></div>
         <div><label class="label">Mots-clés</label><input name="mots_cles" value="{{ old('mots_cles') }}" class="input"></div>
         <button class="btn-ink w-full">Ajouter</button>
     </form>
@@ -25,7 +27,12 @@
                                 @csrf @method('PUT')
                                 <input name="designation" value="{{ $c->DESIGNATION }}" class="input py-1.5" required>
                                 <input name="lien" value="{{ $c->LIEN }}" class="input py-1.5">
-                                <textarea name="description" rows="2" class="input py-1.5" placeholder="Description">{{ $c->DESCRIPTION }}</textarea>
+                                <label class="label mb-0 mt-1">Titre de la page <span class="font-normal text-muted">(vide = « {{ \App\Support\TextesAnnuaire::titreCategorie(new \App\Models\CategorieAnnuaire(['DESIGNATION' => $c->DESIGNATION])) }} »)</span></label>
+                                <input name="titre_page" value="{{ $c->TITRE_PAGE }}" class="input py-1.5" maxlength="200" placeholder="Annuaire des {{ $c->DESIGNATION }} de Côte d'Ivoire">
+                                <label class="label mb-0 mt-1">Texte sous le titre <span class="font-normal text-muted">(vide = texte par défaut)</span></label>
+                                <textarea name="descriptif" rows="3" class="input py-1.5">{{ $c->DESCRIPTIF }}</textarea>
+                                <label class="label mb-0 mt-1">Description pour Google</label>
+                                <textarea name="description" rows="2" class="input py-1.5" maxlength="300" placeholder="Description">{{ $c->DESCRIPTION }}</textarea>
                                 <input name="mots_cles" value="{{ $c->MOTS_CLES }}" class="input py-1.5" placeholder="Mots-clés">
                                 <div class="flex gap-2"><button class="btn-ink btn-sm">Enregistrer</button><button type="button" class="btn-ghost btn-sm" @click="edit = false">Annuler</button></div>
                             </form>

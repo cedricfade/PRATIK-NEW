@@ -20,6 +20,8 @@ gardent leurs mots de passe.
 | `2026_11_25_000500_create_parametres_site_table` | Nouvelle table des réglages (en-têtes des pages d'accueil, chiffres) gérés dans Admin › Apparence. |
 | `2026_11_25_000600_add_vues_bonus_to_entreprises` | Ajoute la colonne `VUES_BONUS` (0 par défaut) et la table `historique_vues` : vues ajoutées depuis Admin › Vues, séparées du compteur réel `COMPTEUR`. |
 | `2026_11_25_000700_create_pubs_app_table` | Nouvelle table des bannières publicitaires de l'application mobile (Admin › Apparence › Application mobile). |
+| `2026_12_01_000100_create_publicites_table` | Nouvelle table des publicités du site (Admin › Publicités du site) : fenêtres par menu et visuels de la colonne de droite de l'annuaire. |
+| `2026_12_01_000200_add_textes_pages_to_annuaire_categories` | Ajoute les colonnes vides `TITRE_PAGE` (et `DESCRIPTIF` pour les catégories) : titre et texte propres à une catégorie ou sous-catégorie. Les textes existants (`DESCRIPTIF` des sous-catégories) sont repris tels quels. |
 | `…_create_oauth_*` (Passport) | Crée les tables de jetons pour l'application mobile. |
 
 Aucune table, colonne ou ligne existante n'est supprimée ni renommée. Chaque migration vérifie ce
@@ -98,6 +100,8 @@ composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan passport:keys            # une seule fois
 php artisan passport:client --personal --name="Pratik Mobile" --provider=users   # une seule fois
+# une seule fois : reprend les visuels de droite de l'ancien site (dossier assets/pub-sidebar)
+php artisan pratik:importer-pubs-ancien-site /chemin/de/l-ancien-site/assets/pub-sidebar
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 

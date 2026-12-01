@@ -178,6 +178,7 @@ class SitemapController extends Controller
                 'Disallow: /mon-compte',
                 'Disallow: /mot-de-passe-oublie',
                 'Disallow: /stats/',
+                'Disallow: /pub/',
                 'Disallow: /api/',
                 '',
                 'Sitemap: '.url('/sitemap.xml'),

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Annuaire;
 use App\Support\Media;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -33,7 +34,7 @@ class NettoyerImagesOrphelines extends Command
         'galerie' => [['photo_annuaire', 'IMAGE']],
         'news_sources' => [['source_news_web', 'LOGO']],
         'papiers' => [['papier_administratif', 'IMAGE']],
-        'pubs' => [['sous_categorie', 'PUBS']],
+        'pubs' => [['sous_categorie', 'PUBS'], ['publicites', 'image']],
         'heros' => [['parametres_site', 'valeur'], ['pubs_app', 'image']],
     ];
 
@@ -70,7 +71,7 @@ class NettoyerImagesOrphelines extends Command
 
             $utilises = $this->fichiersReferences(self::REFERENCES[$cle]);
             $orphelins = collect(File::files($chemin))
-                ->reject(fn ($f) => in_array($f->getFilename(), self::PROTEGES, true) || \App\Models\Annuaire::estLogoParDefaut($f->getFilename()))
+                ->reject(fn ($f) => in_array($f->getFilename(), self::PROTEGES, true) || Annuaire::estLogoParDefaut($f->getFilename()))
                 ->reject(fn ($f) => isset($utilises[$f->getFilename()]))
                 ->reject(fn ($f) => $f->getMTime() > $limite);
 

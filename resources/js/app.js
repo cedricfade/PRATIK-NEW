@@ -102,6 +102,41 @@ Alpine.data('gallery', (images = []) => ({
     },
 }));
 
+/**
+ * Publicité en fenêtre (Admin › Publicités) : s'ouvre une fois l'image chargée, se ferme
+ * par la croix, la touche Échap ou un clic à côté. Elle ne revient pas pendant la visite
+ * (même onglet) pour ne pas gêner la navigation dans le menu.
+ */
+Alpine.data('pubFenetre', ({ id, image }) => ({
+    ouverte: false,
+    image,
+    cle: `pratik-pub-${id}`,
+    init() {
+        try {
+            if (sessionStorage.getItem(this.cle)) return;
+        } catch (e) {
+            /* navigation privée : on affiche quand même */
+        }
+        const img = new Image();
+        img.onload = () => setTimeout(() => this.ouvrir(), 500);
+        img.src = image;
+    },
+    ouvrir() {
+        this.ouverte = true;
+        document.documentElement.classList.add('overflow-hidden');
+        try {
+            sessionStorage.setItem(this.cle, '1');
+        } catch (e) {
+            /* sans importance */
+        }
+        this.$nextTick(() => this.$refs.fermer?.focus());
+    },
+    fermer() {
+        this.ouverte = false;
+        document.documentElement.classList.remove('overflow-hidden');
+    },
+}));
+
 /** Compte un clic "appeler" / "écrire" pour les statistiques de l'annonceur. */
 window.pratikTrack = (url) => {
     try {

@@ -28,8 +28,8 @@
 <meta property="og:image" content="{{ $ogImage }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14202b">
-<link rel="icon" href="{{ asset('brand/favicon.svg') }}" type="image/svg+xml">
-<link rel="icon" href="{{ asset('brand/favicon.png') }}" sizes="16x16">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16">
+<link rel="icon" href="{{ asset('brand/favicon.png') }}" type="image/png" sizes="16x16">
 <link rel="preconnect" href="https://pratik-ci.com">
 @fonts
 @vite(['resources/css/app.css', 'resources/js/app.js'])

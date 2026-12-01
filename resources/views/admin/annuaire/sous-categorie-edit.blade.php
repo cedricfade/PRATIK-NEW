@@ -11,7 +11,12 @@
     <div><label class="label">Nom</label><input name="designation" value="{{ old('designation', $sous->DESIGNATION) }}" class="input" required></div>
     <div><label class="label">Lien</label><input name="lien" value="{{ old('lien', $sous->LIEN) }}" class="input"><p class="mt-1 text-xs text-amber-deep">Le modifier change l'URL publique.</p></div>
     <label class="flex items-center gap-2 pt-7 text-sm"><input type="hidden" name="activation" value="0"><input type="checkbox" name="activation" value="1" @checked(old('activation', $sous->ACTIVATION)) class="rounded border-line"> Visible sur le site</label>
-    <div class="md:col-span-2"><label class="label">Texte de présentation</label><textarea name="descriptif" rows="4" class="input">{{ old('descriptif', $sous->DESCRIPTIF) }}</textarea></div>
+    <div class="md:col-span-2">
+        <label class="label">Titre de la page <span class="font-normal text-muted">(vide = « {{ \App\Support\TextesAnnuaire::titreSousCategorie(new \App\Models\SousCategorie(['DESIGNATION' => $sous->DESIGNATION])) }} »)</span></label>
+        <input name="titre_page" value="{{ old('titre_page', $sous->TITRE_PAGE) }}" class="input" maxlength="200">
+        <p class="mt-1 text-xs text-muted">Le titre par défaut se règle dans <a href="{{ route('admin.apparence.annuaire') }}" class="link">Apparence › Textes de l'annuaire</a>.</p>
+    </div>
+    <div class="md:col-span-2"><label class="label">Texte de présentation <span class="font-normal text-muted">(sous le titre)</span></label><textarea name="descriptif" rows="4" class="input">{{ old('descriptif', $sous->DESCRIPTIF) }}</textarea></div>
     <div class="md:col-span-2"><label class="label">Balises meta / description SEO</label><textarea name="metas" rows="3" class="input">{{ old('metas', $sous->METAS) }}</textarea></div>
     <div class="md:col-span-2 flex flex-wrap items-start gap-4 rounded-lg border border-line p-4">
         @if ($sous->pub_url)<img src="{{ $sous->pub_url }}" alt="" class="h-24 rounded border border-line object-contain">@endif

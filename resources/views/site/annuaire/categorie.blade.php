@@ -1,11 +1,17 @@
 @extends('layouts.site')
 
-@section('title', $categorie->DESIGNATION.' — Annuaire')
+@php
+    $titrePage = \App\Support\TextesAnnuaire::titreCategorie($categorie);
+@endphp
+
+@section('title', $titrePage)
+@section('pub_categorie', (string) $categorie->ID)
 @section('description', $categorie->DESCRIPTION ?: 'Annuaire '.$categorie->DESIGNATION.' en Côte d\'Ivoire : '.$sousCategories->pluck('DESIGNATION')->take(8)->implode(', ').'.')
 
 @section('content')
-    <x-page-header :title="$categorie->DESIGNATION" eyebrow="Annuaire" :breadcrumbs="['Accueil' => route('home'), 'Annuaire' => route('annuaire.index'), $categorie->DESIGNATION => null]">
-        {{ $sousCategories->count() }} rubriques, {{ number_format($sousCategories->sum('total'), 0, ',', ' ') }} fiches au total.
+    <x-page-header :title="$titrePage" eyebrow="Annuaire Pratik" :breadcrumbs="['Accueil' => route('home'), 'Annuaire' => route('annuaire.index'), $categorie->DESIGNATION => null]">
+        <div class="space-y-2">{{ \App\Support\TextesAnnuaire::texteCategorie($categorie) }}</div>
+        <p class="mt-2 text-sm text-muted">{{ $sousCategories->count() }} rubriques, {{ number_format($sousCategories->sum('total'), 0, ',', ' ') }} entreprises au total.</p>
     </x-page-header>
 
     <div class="container-page grid gap-10 py-10 lg:grid-cols-[1fr_340px]">
@@ -28,6 +34,7 @@
         </section>
 
         <aside class="space-y-4">
+            <x-pubs-colonne :pubs="$pubs" class="pb-4" />
             @if ($clients->isNotEmpty())
                 <h2 class="flex items-center gap-2 text-lg font-semibold"><x-icon name="crown" class="size-5 text-amber-deep" /> Les pros TOP 12</h2>
                 @foreach ($clients as $entreprise)

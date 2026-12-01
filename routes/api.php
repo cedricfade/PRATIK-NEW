@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\PharmacieController;
 use App\Http\Controllers\Api\V1\Pro\BienController;
 use App\Http\Controllers\Api\V1\Pro\MessageController;
 use App\Http\Controllers\Api\V1\Pro\StatistiqueController;
+use App\Http\Controllers\Api\V1\PubliciteController;
 use App\Http\Controllers\Api\V1\ReferenceController;
 use App\Http\Controllers\Api\V1\StatsController;
 use App\Http\Controllers\Api\V1\VolsController;
@@ -44,6 +45,7 @@ Route::prefix('v1')->name('api.')->group(function () {
     // --- Données publiques ---
     Route::get('/accueil', AccueilController::class)->middleware('throttle:api')->name('accueil');
     Route::get('/lancement', LancementController::class)->middleware('throttle:api')->name('lancement');
+    Route::get('/publicites', PubliciteController::class)->middleware('throttle:api')->name('publicites');
     Route::get('/vols', VolsController::class)->middleware('throttle:api')->name('vols');
     Route::post('/immobilier/biens/{lien}/contact', [ContactController::class, 'bien'])->middleware('throttle:formulaires')->name('contact.bien');
     Route::post('/annuaire/entreprises/{lien}/contact', [ContactController::class, 'entreprise'])->middleware('throttle:formulaires')->name('contact.entreprise');

@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnonceurController;
-use App\Http\Controllers\Admin\AppMobileController;
 use App\Http\Controllers\Admin\ApparenceController;
+use App\Http\Controllers\Admin\AppMobileController;
 use App\Http\Controllers\Admin\BienController;
 use App\Http\Controllers\Admin\CategorieController;
 use App\Http\Controllers\Admin\CommuneController;
@@ -15,8 +15,10 @@ use App\Http\Controllers\Admin\NewsWebController;
 use App\Http\Controllers\Admin\PapierController;
 use App\Http\Controllers\Admin\PeriodeGardeController;
 use App\Http\Controllers\Admin\PharmacieController;
+use App\Http\Controllers\Admin\PubliciteController;
 use App\Http\Controllers\Admin\SourceController;
 use App\Http\Controllers\Admin\SousCategorieController;
+use App\Http\Controllers\Admin\TextesAnnuaireController;
 use App\Http\Controllers\Admin\TitrologieController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VideoController;
@@ -101,8 +103,16 @@ Route::put('/apparence/application', [AppMobileController::class, 'update'])->na
 Route::post('/apparence/application/pubs', [AppMobileController::class, 'storePub'])->name('apparence.pubs.store');
 Route::put('/apparence/application/pubs/{pub}', [AppMobileController::class, 'updatePub'])->whereNumber('pub')->name('apparence.pubs.update');
 Route::delete('/apparence/application/pubs/{pub}', [AppMobileController::class, 'destroyPub'])->whereNumber('pub')->name('apparence.pubs.destroy');
+Route::get('/apparence/annuaire', [TextesAnnuaireController::class, 'edit'])->name('apparence.annuaire');
+Route::put('/apparence/annuaire', [TextesAnnuaireController::class, 'update'])->name('apparence.annuaire.update');
 Route::get('/apparence', [ApparenceController::class, 'index'])->name('apparence.index');
 Route::put('/apparence/{page}', [ApparenceController::class, 'update'])->whereIn('page', ['accueil', 'immobilier'])->name('apparence.update');
+
+// --- Publicités du site : fenêtres par menu, visuels de la colonne de droite de l'annuaire ---
+Route::get('/publicites', [PubliciteController::class, 'index'])->name('publicites.index');
+Route::post('/publicites', [PubliciteController::class, 'store'])->name('publicites.store');
+Route::put('/publicites/{publicite}', [PubliciteController::class, 'update'])->whereNumber('publicite')->name('publicites.update');
+Route::delete('/publicites/{publicite}', [PubliciteController::class, 'destroy'])->whereNumber('publicite')->name('publicites.destroy');
 
 Route::resource('papiers', PapierController::class)->only(['index', 'store', 'edit', 'update', 'destroy'])->whereNumber('papier');
 
