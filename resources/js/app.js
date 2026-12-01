@@ -222,4 +222,101 @@ Alpine.data('photosPreview', () => ({
 
 Alpine.plugin(collapse);
 window.Alpine = Alpine;
+/**
+ * Propositions pendant la saisie dans une barre de recherche de l'annuaire
+ * (rubriques puis entreprises), au clavier comme à la souris.
+ * Le formulaire porte x-data="suggestions('/annuaire-suggestions')", le champ x-ref="champ".
+ */
+Alpine.data('suggestions', (url) => ({
+    ouvert: false,
+    charge: false,
+    actif: -1,
+    terme: '',
+    resultats: { rubriques: [], entreprises: [], tout: null },
+    minuterie: null,
+    requete: null,
+
+    get liens() {
+        return [...this.resultats.rubriques, ...this.resultats.entreprises];
+    },
+
+    get vide() {
+        return this.liens.length === 0;
+    },
+
+    saisir() {
+        clearTimeout(this.minuterie);
+        const q = this.$refs.champ.value.trim();
+        if (q.length < 2) {
+            this.fermer();
+            return;
+        }
+        this.minuterie = setTimeout(() => this.charger(q), 160);
+    },
+
+    async charger(q) {
+        this.requete?.abort();
+        this.requete = new AbortController();
+        this.charge = true;
+        const commune = this.$root.querySelector('[name="commune"]')?.value ?? '';
+        try {
+            const reponse = await fetch(`${url}?q=${encodeURIComponent(q)}&commune=${encodeURIComponent(commune)}`, {
+                headers: { Accept: 'application/json' },
+                signal: this.requete.signal,
+            });
+            if (!reponse.ok) return;
+            this.resultats = await reponse.json();
+            this.terme = q;
+            this.actif = -1;
+            this.ouvert = document.activeElement === this.$refs.champ;
+        } catch (e) {
+            // requête annulée par une frappe plus récente, ou hors ligne : rien à afficher
+        } finally {
+            this.charge = false;
+        }
+    },
+
+    rouvrir() {
+        if (this.terme && this.terme === this.$refs.champ.value.trim()) this.ouvert = true;
+    },
+
+    descendre() {
+        if (!this.ouvert) return this.rouvrir();
+        this.actif = this.actif + 1 >= this.liens.length ? -1 : this.actif + 1;
+    },
+
+    monter() {
+        if (!this.ouvert) return;
+        this.actif = this.actif <= -1 ? this.liens.length - 1 : this.actif - 1;
+    },
+
+    valider(evenement) {
+        if (this.ouvert && this.actif >= 0 && this.liens[this.actif]) {
+            evenement.preventDefault();
+            window.location.href = this.liens[this.actif].url;
+        }
+    },
+
+    fermer() {
+        this.ouvert = false;
+        this.actif = -1;
+    },
+
+    /** Découpe un texte pour mettre en gras la partie qui correspond à la saisie (sans tenir compte des accents). */
+    morceaux(texte) {
+        texte = texte ?? '';
+        const simple = (c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const lettres = [...texte];
+        if (lettres.some((c) => simple(c).length !== 1)) return [{ t: texte, m: false }];
+        const cherche = [...this.terme].map(simple).join('');
+        const i = lettres.map(simple).join('').indexOf(cherche);
+        if (!cherche || i < 0) return [{ t: texte, m: false }];
+        return [
+            { t: lettres.slice(0, i).join(''), m: false },
+            { t: lettres.slice(i, i + cherche.length).join(''), m: true },
+            { t: lettres.slice(i + cherche.length).join(''), m: false },
+        ].filter((p) => p.t);
+    },
+}));
+
 Alpine.start();

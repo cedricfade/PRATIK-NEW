@@ -24,6 +24,8 @@ Route::get('/', HomeController::class)->name('home');
 // --- Annuaire ---------------------------------------------------------------
 Route::get('/annuaire', [AnnuaireController::class, 'index'])->name('annuaire.index');
 Route::get('/annuaire-recherche', [AnnuaireController::class, 'recherche'])->name('recherche');
+// Propositions affichées pendant la saisie dans les barres de recherche (JSON).
+Route::get('/annuaire-suggestions', [AnnuaireController::class, 'suggestions'])->middleware('throttle:120,1')->name('annuaire.suggestions');
 // Les liens historiques contiennent parfois "/", "&" ou des accents : on accepte tout.
 Route::get('/details/{lien}', [AnnuaireController::class, 'fiche'])->where('lien', '.+')->name('annuaire.fiche');
 Route::post('/contact-entreprise/{entreprise}', [AnnuaireController::class, 'contacter'])

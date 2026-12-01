@@ -171,6 +171,7 @@ class SitemapController extends Controller
             ? implode("\n", [
                 'User-agent: *',
                 'Disallow: /admin',
+                'Disallow: /annuaire-suggestions',
                 'Disallow: /immobilier/espace-pro',
                 'Disallow: /connexion',
                 'Disallow: /immobilier/connexion',

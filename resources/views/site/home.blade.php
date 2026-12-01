@@ -35,7 +35,7 @@
             $v = $hero['voile'];
             $voile = sprintf('linear-gradient(180deg, rgba(20,31,37,%.2f) 0%%, rgba(20,31,37,%.2f) 55%%, rgba(20,31,37,%.2f) 100%%)', $v * 0.75, $v, min(0.95, $v + 0.25));
         @endphp
-        <section class="relative isolate overflow-hidden bg-ink text-white">
+        <section class="relative isolate z-10 bg-ink text-white">
             <picture>
                 @if ($hero['image_mobile_url'])
                     <source media="(max-width: 767px)" srcset="{{ $hero['image_mobile_url'] }}">

@@ -17,6 +17,7 @@ use App\Models\ThematiqueAnnuaire;
 use App\Models\User;
 use App\Support\TextesAnnuaire;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AnnuaireController extends Controller
@@ -257,6 +259,77 @@ class AnnuaireController extends Controller
         }
 
         return view('site.annuaire.recherche', compact('terme', 'entreprises', 'rubriques', 'communes', 'commune'));
+    }
+
+    /**
+     * Propositions pendant la saisie (barres de recherche du site) : rubriques dont le nom
+     * contient le texte, puis entreprises (même recherche que la page de résultats ; les noms
+     * qui commencent par le texte passent devant, puis les partenaires TOP 12).
+     */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $terme = trim(mb_substr((string) $request->query('q', ''), 0, 80));
+        $communeLien = (string) $request->query('commune', '');
+
+        if (mb_strlen($terme) < 2) {
+            return response()->json(['rubriques' => [], 'entreprises' => [], 'tout' => null]);
+        }
+
+        $donnees = Cache::remember('annuaire:suggestions:'.md5(mb_strtolower($terme).'|'.$communeLien), 600, function () use ($terme, $communeLien) {
+            $commune = $communeLien !== '' ? $this->communes()->firstWhere('LIEN', $communeLien) : null;
+            $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $terme);
+
+            $rubriques = SousCategorie::where('ACTIVATION', 1)
+                ->where('DESIGNATION', 'like', '%'.$like.'%')
+                ->with('categorie:ID,DESIGNATION,LIEN')
+                ->orderByRaw('DESIGNATION LIKE ? DESC', [$like.'%'])
+                ->orderBy('DESIGNATION')
+                ->limit(4)
+                ->get(['ID', 'CATEGORIE_ID', 'DESIGNATION', 'LIEN'])
+                ->filter(fn ($s) => $s->categorie)
+                ->map(fn ($s) => [
+                    'nom' => $s->DESIGNATION,
+                    'categorie' => $s->categorie->DESIGNATION,
+                    'url' => route('annuaire.sous-categorie', [$s->categorie->LIEN, $s->LIEN]),
+                ])->values()->all();
+
+            $entreprises = Entreprise::query()
+                ->select(self::COLONNES_CARTE)
+                ->fichesAnnuaire()
+                ->recherche($terme)
+                ->where('entreprises.LIEN', '!=', '')
+                ->when($commune, fn ($q) => $q->where('entreprises.COMMUNE_ID', $commune->ID))
+                ->orderByRaw('(entreprises.TITRE LIKE ? OR entreprises.SIGLE LIKE ?) DESC', [$like.'%', $like.'%'])
+                ->orderByRaw($this->ordreClientsDabord())
+                ->orderByDesc('entreprises.PRIORITE')
+                ->orderBy('entreprises.TITRE')
+                ->with(self::RELATIONS_CARTE)
+                ->limit(6)
+                ->get()
+                ->map(fn (Entreprise $e) => [
+                    'titre' => $e->TITRE,
+                    'url' => route('annuaire.fiche', $e->LIEN),
+                    'activite' => Str::limit(Str::squish(trim((string) $e->ACTIVITE, ' ,')), 70),
+                    'commune' => $e->commune?->DESIGNATION,
+                    'logo' => $e->annuaire?->logo_url,
+                    'initiales' => self::initiales($e->TITRE),
+                    'top' => (bool) $e->annuaire?->est_client,
+                ])->all();
+
+            return ['rubriques' => $rubriques, 'entreprises' => $entreprises];
+        });
+
+        return response()->json($donnees + [
+            'tout' => route('recherche', array_filter(['q' => $terme, 'commune' => $communeLien])),
+        ]);
+    }
+
+    /** Deux initiales pour la vignette d'une entreprise sans logo (comme x-logo-tile). */
+    private static function initiales(string $nom): string
+    {
+        $mots = preg_split('/\s+/', trim((string) preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $nom)));
+
+        return mb_strtoupper(mb_substr($mots[0] ?? '', 0, 1).mb_substr($mots[1] ?? '', 0, 1)) ?: 'P';
     }
 
     /** Pros (fiches VIP) ayant un vrai logo, tirés au hasard. */
