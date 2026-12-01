@@ -36,6 +36,7 @@
                 Dans l'application mobile, ils défilent dans un bandeau « Annonces » de l'annuaire.
                 Format conseillé : 384 × 486 px (comme sur l'ancien site) ; toutes les hauteurs sont acceptées.
             @endif
+            <span class="mt-1 block">Pour retirer une publicité sans la supprimer, coupez son <strong class="text-ink">interrupteur</strong> ; rallumez-le pour la remettre.</span>
         </div>
 
         @forelse ($groupes as $emplacement => $liste)
@@ -69,6 +70,20 @@
                                 @else
                                     <span class="tag shrink-0">{{ ! $pub->actif ? 'Désactivée' : ($pub->fin && $pub->fin->isPast() ? 'Terminée' : 'Programmée') }}</span>
                                 @endif
+                                {{-- Interrupteur : active ou désactive en un clic --}}
+                                <form method="POST" action="{{ route('admin.publicites.basculer', $pub) }}" class="shrink-0">
+                                    @csrf @method('PATCH')
+                                    <button type="submit" role="switch" aria-checked="{{ $pub->actif ? 'true' : 'false' }}"
+                                            aria-label="{{ $pub->actif ? 'Désactiver' : 'Activer' }} « {{ $pub->titre ?: 'cette publicité' }} »"
+                                            title="{{ $pub->actif ? 'Désactiver' : 'Activer' }}"
+                                            @class([
+                                                'relative inline-flex h-6 w-11 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
+                                                'bg-garde' => $pub->actif,
+                                                'bg-ink/20 hover:bg-ink/30' => ! $pub->actif,
+                                            ])>
+                                        <span @class(['inline-block size-5 rounded-full bg-white shadow transition', 'translate-x-5.5' => $pub->actif, 'translate-x-0.5' => ! $pub->actif])></span>
+                                    </button>
+                                </form>
                                 <div class="flex shrink-0 gap-1.5">
                                     <button type="button" class="btn-line btn-sm" @click="edit = !edit" aria-label="Modifier"><x-icon name="pencil" class="size-3.5" /></button>
                                     <x-admin.delete-button :action="route('admin.publicites.destroy', $pub)" />

@@ -61,6 +61,15 @@ class PubliciteController extends Controller
         return redirect()->route('admin.publicites.index', ['format' => $publicite->format])->with('success', 'Publicité enregistrée.');
     }
 
+    /** Interrupteur de la liste : active ou désactive la publicité en un clic. */
+    public function basculer(Publicite $publicite): RedirectResponse
+    {
+        $publicite->update(['actif' => ! $publicite->actif]);
+
+        return redirect()->route('admin.publicites.index', ['format' => $publicite->format])
+            ->with('success', $publicite->actif ? 'Publicité activée.' : 'Publicité désactivée : elle ne s\'affiche plus.');
+    }
+
     public function destroy(Publicite $publicite): RedirectResponse
     {
         $format = $publicite->format;

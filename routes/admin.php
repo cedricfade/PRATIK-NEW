@@ -112,6 +112,7 @@ Route::put('/apparence/{page}', [ApparenceController::class, 'update'])->whereIn
 Route::get('/publicites', [PubliciteController::class, 'index'])->name('publicites.index');
 Route::post('/publicites', [PubliciteController::class, 'store'])->name('publicites.store');
 Route::put('/publicites/{publicite}', [PubliciteController::class, 'update'])->whereNumber('publicite')->name('publicites.update');
+Route::patch('/publicites/{publicite}/actif', [PubliciteController::class, 'basculer'])->whereNumber('publicite')->name('publicites.basculer');
 Route::delete('/publicites/{publicite}', [PubliciteController::class, 'destroy'])->whereNumber('publicite')->name('publicites.destroy');
 
 Route::resource('papiers', PapierController::class)->only(['index', 'store', 'edit', 'update', 'destroy'])->whereNumber('papier');

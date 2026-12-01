@@ -92,6 +92,27 @@ class PublicitesTest extends SiteTestCase
         $this->get('/annuaire')->assertOk()->assertDontSee('Pub accueil');
     }
 
+    public function test_interrupteur_desactive_puis_reactive_en_un_clic(): void
+    {
+        $admin = $this->admin();
+        $pub = $this->pub(['format' => 'fenetre', 'page' => 'accueil', 'titre' => 'Visuel accueil']);
+
+        $this->actingAs($admin)->get('/admin/publicites?format=fenetre')->assertOk()->assertSee('role="switch" aria-checked="true"', false);
+
+        $this->actingAs($admin)->patch('/admin/publicites/'.$pub->id.'/actif')->assertRedirect('/admin/publicites?format=fenetre');
+        $this->assertFalse($pub->fresh()->actif);
+        $this->get('/')->assertOk()->assertDontSee('Visuel accueil');
+
+        $this->actingAs($admin)->patch('/admin/publicites/'.$pub->id.'/actif');
+        $this->assertTrue($pub->fresh()->actif);
+        $this->get('/')->assertOk()->assertSee('Visuel accueil');
+
+        // Réservé aux administrateurs.
+        $pro = User::factory()->create(['role_id' => 5, 'active' => 1]);
+        $this->actingAs($pro)->patch('/admin/publicites/'.$pub->id.'/actif');
+        $this->assertTrue($pub->fresh()->actif);
+    }
+
     public function test_fenetre_tous_les_menus_programmee_et_desactivee(): void
     {
         $this->pub(['format' => 'fenetre', 'page' => 'tout', 'titre' => 'Pub partout']);
