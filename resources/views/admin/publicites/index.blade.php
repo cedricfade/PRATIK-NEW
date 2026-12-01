@@ -27,11 +27,13 @@
                 <strong class="text-ink">Fenêtres :</strong> l'image s'ouvre par-dessus la page quand le visiteur arrive sur le menu choisi ; il la ferme avec la croix.
                 Elle s'ouvre <strong>une fois par visite</strong> (elle ne revient pas à chaque clic dans le même menu).
                 Si plusieurs fenêtres visent le même menu, une est tirée au hasard. Une fenêtre réglée sur une catégorie de l'annuaire passe avant celle de tout l'annuaire.
+                Dans l'application mobile, elle s'ouvre aussi à l'entrée du menu (sauf l'accueil, qui a déjà sa publicité de lancement).
                 Format conseillé : 800 × 1000 px (portrait) ou 1000 × 1000 px. Les GIF animés sont acceptés.
             @else
                 <strong class="text-ink">Visuels à droite :</strong> ils s'empilent dans la colonne de droite, dans l'ordre de leur position.
                 Ceux d'une catégorie s'affichent sur la page de la catégorie <strong>et sur toutes ses sous-catégories</strong>.
                 Une catégorie sans visuel reprend ceux de la page des thématiques.
+                Dans l'application mobile, ils défilent dans un bandeau « Annonces » de l'annuaire.
                 Format conseillé : 384 × 486 px (comme sur l'ancien site) ; toutes les hauteurs sont acceptées.
             @endif
         </div>
