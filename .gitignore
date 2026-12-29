@@ -14,7 +14,6 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
@@ -32,3 +31,8 @@ Thumbs.db
 
 # Images clients (logos, biens, unes, bannières) : elles vivent sur le serveur, jamais dans le dépôt
 /public/images/
+
+# Structure pour les tests uniquement : database/schema/testing-schema.sql (php artisan schema:dump --database=testing).
+# Un fichier mysql-schema.sql / mariadb-schema.sql serait chargé par « migrate » en production et viderait la base.
+/database/schema/mysql-schema.sql
+/database/schema/mariadb-schema.sql

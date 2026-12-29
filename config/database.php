@@ -64,6 +64,27 @@ return [
             ]) : [],
         ],
 
+        // Connexion des tests (phpunit.xml) : mêmes réglages que « mysql », mais sous un autre nom.
+        // Ainsi la structure enregistrée pour les tests (database/schema/testing-schema.sql) n'est
+        // jamais chargée par « php artisan migrate » en production : elle commence par supprimer
+        // toutes les tables, ce qui viderait la base de l'ancien site (table migrations vide).
+        'testing' => [
+            'driver' => 'mysql',
+            'url' => env('DB_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => env('DB_DATABASE', 'testing'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => env('DB_STRICT', false),
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
