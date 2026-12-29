@@ -58,4 +58,10 @@ class AccueilTest extends SiteTestCase
             ->assertSee('Partenaire Partout')
             ->assertDontSee('Partenaire Accueil');
     }
+
+    public function test_la_signature_skylabs_digital_est_au_pied_de_page_du_site_et_de_l_immobilier(): void
+    {
+        $this->get('/')->assertOk()->assertSeeInOrder(['Confidentialité', 'By', 'Skylabs Digital']);
+        $this->get('/immobilier')->assertOk()->assertSeeInOrder(['Confidentialité', 'By', 'Skylabs Digital']);
+    }
 }

@@ -35,7 +35,7 @@
     <div class="border-t border-white/10">
         <div class="container-page flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:justify-between">
             <p>© {{ date('Y') }} Pratik Immobilier — un service de <a href="{{ route('home') }}" class="underline hover:text-white">pratik-ci.com</a></p>
-            <p class="flex gap-4"><a href="{{ route('cgu') }}" class="hover:text-white">Conditions d'utilisation</a><a href="{{ route('confidentialite') }}" class="hover:text-white">Confidentialité</a></p>
+            <p class="flex flex-wrap items-center gap-x-4 gap-y-1"><a href="{{ route('cgu') }}" class="hover:text-white">Conditions d'utilisation</a><a href="{{ route('confidentialite') }}" class="hover:text-white">Confidentialité</a><span>By <span class="font-semibold text-white/70">Skylabs Digital</span></span></p>
         </div>
     </div>
 </footer>
