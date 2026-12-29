@@ -5,6 +5,7 @@ namespace Tests\Feature\Site;
 use App\Models\ContactEntreprise;
 use App\Models\Entreprise;
 use App\Models\PhotoAnnuaire;
+use App\Models\ThematiqueAnnuaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class AnnuaireTest extends SiteTestCase
@@ -46,6 +47,81 @@ class AnnuaireTest extends SiteTestCase
             ->assertOk()
             ->assertSee('AAA Pharmacie Standard')
             ->assertDontSee('ZZZ Pharmacie Cliente');
+    }
+
+    public function test_le_top_12_affiche_les_logos_dans_l_ordre_des_places_puis_des_cases_vides(): void
+    {
+        [$cat, $sous] = $this->rubrique();
+        $auHasard = $this->entreprise(['TITRE' => 'Pharmacie Au Hasard'], ['CLIENT' => 'OUI', 'VIP' => 1]);
+        $deuxieme = $this->entreprise(['TITRE' => 'Pharmacie Deuxième'], ['CLIENT' => 'OUI', 'VIP' => 1, 'LOGO' => $this->fauxFichier('logos', 'logo-deuxieme.png')]);
+        $premiere = $this->entreprise(['TITRE' => 'Pharmacie Première'], ['CLIENT' => 'OUI', 'VIP' => 1]);
+        $standard = $this->entreprise(['TITRE' => 'Pharmacie Standard']);
+        foreach ([$auHasard, $deuxieme, $premiere, $standard] as $e) {
+            $this->classer($e, $cat, $sous);
+        }
+        ThematiqueAnnuaire::where('ENTREPRISE_ID', $premiere->ID)->update(['RANG_TOP12' => 1]);
+        ThematiqueAnnuaire::where('ENTREPRISE_ID', $deuxieme->ID)->update(['RANG_TOP12' => 2]);
+
+        $page = $this->get('/annuaire/sante/pharmacies')
+            ->assertOk()
+            ->assertSeeInOrder(['Top 12', 'Pharmacie Première', 'Pharmacie Deuxième', 'Pharmacie Au Hasard', 'Toutes les entreprises', 'Pharmacie Standard'])
+            ->assertSee('logo-deuxieme.png');
+
+        // 3 logos + 9 places vides : toujours 12 emplacements (2 lignes de 6).
+        $html = $page->getContent();
+        $this->assertSame(9, substr_count($html, 'data-place-libre'));
+        $this->assertStringContainsString('id="top12"', $html);
+
+        // Sous la grille, les pros du TOP 12 reviennent en lignes avec leur téléphone, avant les autres.
+        $liste = substr($html, strpos($html, 'Toutes les entreprises'));
+        $standard = strpos($liste, 'Pharmacie Standard');
+        foreach (['Pharmacie Première', 'Pharmacie Deuxième', 'Pharmacie Au Hasard'] as $nom) {
+            $position = strpos($liste, $nom);
+            $this->assertNotFalse($position, "{$nom} doit revenir en ligne sous la grille");
+            $this->assertLessThan($standard, $position, "{$nom} doit passer avant les autres entreprises");
+        }
+        $this->assertSame(4, substr_count($liste, '27 22 00 00 00') / 2, 'Téléphone visible sur chaque ligne');
+
+        // Pas de TOP 12 au-dessus de la page 2.
+        $this->get('/annuaire/sante/pharmacies?page=2')->assertOk()->assertDontSee('data-place-libre', false);
+    }
+
+    public function test_les_logos_sans_place_du_top_12_changent_d_ordre_a_chaque_affichage(): void
+    {
+        [$cat, $sous] = $this->rubrique();
+        $premiere = $this->entreprise(['TITRE' => 'Pharmacie Première'], ['CLIENT' => 'OUI', 'VIP' => 1]);
+        $this->classer($premiere, $cat, $sous);
+        foreach (['Pharmacie Alpha', 'Pharmacie Bêta'] as $titre) {
+            $this->classer($this->entreprise(['TITRE' => $titre], ['CLIENT' => 'OUI', 'VIP' => 1]), $cat, $sous);
+        }
+        ThematiqueAnnuaire::where('ENTREPRISE_ID', $premiere->ID)->update(['RANG_TOP12' => 1]);
+
+        $ordres = [];
+        for ($i = 0; $i < 30; $i++) {
+            $html = $this->get('/annuaire/sante/pharmacies')->assertOk()->getContent();
+            $grille = substr($html, strpos($html, 'id="top12"'), strpos($html, 'Toutes les entreprises') - strpos($html, 'id="top12"'));
+            $alpha = strpos($grille, 'Pharmacie Alpha');
+            $beta = strpos($grille, 'Pharmacie Bêta');
+            $this->assertLessThan(min($alpha, $beta), strpos($grille, 'Pharmacie Première'), 'La place n°1 reste en tête');
+            $ordres[$alpha < $beta ? 'alpha' : 'beta'] = true;
+        }
+
+        $this->assertCount(2, $ordres, 'Les logos sans place doivent être mélangés à chaque actualisation');
+    }
+
+    public function test_une_rubrique_sans_top_12_n_affiche_pas_de_cases_vides(): void
+    {
+        [$cat, $sous] = $this->rubrique();
+        $this->classer($this->entreprise(['TITRE' => 'Pharmacie Standard']), $cat, $sous);
+
+        $html = $this->get('/annuaire/sante/pharmacies')
+            ->assertOk()
+            ->assertSee('Pharmacie Standard')
+            ->assertDontSee('Top 12 ·')
+            ->getContent();
+
+        $this->assertStringNotContainsString('id="top12"', $html);
+        $this->assertSame(0, substr_count($html, 'data-place-libre'));
     }
 
     public function test_la_fiche_entreprise_s_affiche_et_compte_la_visite(): void

@@ -51,11 +51,13 @@ Route::resource('entreprises', EntrepriseController::class)->except('show')->whe
 Route::post('/entreprises/{entreprise}/photos', [EntrepriseController::class, 'storePhotos'])->whereNumber('entreprise')->name('entreprises.photos.store');
 Route::delete('/entreprises/{entreprise}/photos/{photo}', [EntrepriseController::class, 'destroyPhoto'])->whereNumber(['entreprise', 'photo'])->name('entreprises.photos.destroy');
 Route::post('/entreprises/{entreprise}/thematiques', [EntrepriseController::class, 'storeThematique'])->whereNumber('entreprise')->name('entreprises.thematiques.store');
+Route::patch('/entreprises/{entreprise}/thematiques/{thematique}', [EntrepriseController::class, 'updateThematique'])->whereNumber(['entreprise', 'thematique'])->name('entreprises.thematiques.update');
 Route::delete('/entreprises/{entreprise}/thematiques/{thematique}', [EntrepriseController::class, 'destroyThematique'])->whereNumber(['entreprise', 'thematique'])->name('entreprises.thematiques.destroy');
 Route::post('/entreprises/{entreprise}/departements', [EntrepriseController::class, 'storeDepartement'])->whereNumber('entreprise')->name('entreprises.departements.store');
 Route::delete('/entreprises/{entreprise}/departements/{departement}', [EntrepriseController::class, 'destroyDepartement'])->whereNumber(['entreprise', 'departement'])->name('entreprises.departements.destroy');
 
 Route::resource('categories', CategorieController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['categories' => 'categorie'])->whereNumber('categorie');
+Route::put('/sous-categories/{sousCategorie}/top12', [SousCategorieController::class, 'top12'])->whereNumber('sousCategorie')->name('sous-categories.top12');
 Route::resource('sous-categories', SousCategorieController::class)->only(['index', 'store', 'edit', 'update', 'destroy'])->parameters(['sous-categories' => 'sousCategorie'])->whereNumber('sousCategorie');
 Route::resource('communes', CommuneController::class)->only(['index', 'store', 'update', 'destroy'])->whereNumber('commune');
 

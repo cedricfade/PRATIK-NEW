@@ -50,6 +50,8 @@ Route::get('/archives-news', [NewsController::class, 'index'])->name('news.archi
 Route::get('/news-web', [NewsController::class, 'web'])->name('news.web');
 Route::get('/news-web/{lien}', [NewsController::class, 'article'])->where('lien', '.+')->name('news.article');
 Route::get('/news-videos', [NewsController::class, 'videos'])->name('news.videos');
+Route::get('/news-recherche', [NewsController::class, 'recherche'])->name('news.recherche');
+Route::get('/news-suggestions', [NewsController::class, 'suggestions'])->middleware('throttle:120,1')->name('news.suggestions');
 Route::get('/news/{lien}', [NewsController::class, 'une'])->where('lien', '(?!sitenews\.xml$).+')->name('news.une');
 
 // --- Services pratiques -------------------------------------------------------

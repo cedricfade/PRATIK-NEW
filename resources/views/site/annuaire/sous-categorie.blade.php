@@ -6,6 +6,8 @@
     // La liste paginée exclut les fiches du TOP 12 : on les ajoute au total affiché.
     $trouvees = $entreprises->total() + $top12->count();
     $nomPluriel = \App\Support\TextesAnnuaire::nom($sousCategorie);
+    // Sous la grille, les pros du TOP 12 reviennent en lignes (téléphone visible), dans un ordre tiré au hasard à chaque affichage.
+    $lignesTop12 = $entreprises->onFirstPage() ? $top12->shuffle() : collect();
 @endphp
 
 @section('title', $titrePage)
@@ -58,7 +60,8 @@
             @endif
 
             @if ($top12->isNotEmpty() && $entreprises->onFirstPage())
-                <section class="mb-10 rounded-3xl bg-amber-wash p-4 ring-1 ring-amber/40 sm:p-6">
+                {{-- Cible des raccourcis « TOP 12 » de l'accueil (/annuaire/…#top12). Pas de bloc si la rubrique n'a aucun pro. --}}
+                <section id="top12" class="mb-10 scroll-mt-32 rounded-3xl bg-amber-wash p-4 ring-1 ring-amber/40 sm:p-6">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-full bg-amber text-ink"><x-icon name="crown" class="size-5" /></span>
                         <div>
@@ -66,23 +69,42 @@
                             <p class="text-sm text-ink/70">Les professionnels partenaires de Pratik dans cette rubrique{{ $commune ? ' à '.$commune->DESIGNATION : '' }}.</p>
                         </div>
                     </div>
-                    <div class="mt-5 grid gap-3">
+                    {{-- 12 emplacements, 6 par ligne (3 sur mobile) : les places réglées dans l'admin, puis les autres logos au hasard, puis les places libres, laissées vides. --}}
+                    <ol class="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3">
                         @foreach ($top12 as $entreprise)
-                            <x-entreprise-card :entreprise="$entreprise" ligne />
+                            <li>
+                                <a href="{{ route('annuaire.fiche', $entreprise->LIEN) }}" title="{{ $entreprise->TITRE }}"
+                                   class="group flex h-full flex-col rounded-2xl bg-white p-2 text-center ring-1 ring-amber/40 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] hover:ring-ink/25">
+                                    <x-logo-tile :src="$entreprise->annuaire?->logo_url" :name="$entreprise->TITRE" size="aspect-square w-full" class="!rounded-xl !border-0" />
+                                    <span class="mt-1.5 line-clamp-2 min-h-[30px] text-xs leading-tight font-bold text-ink group-hover:underline group-hover:decoration-amber group-hover:decoration-2 group-hover:underline-offset-2">{{ $entreprise->TITRE }}</span>
+                                    <span class="mt-auto truncate pt-0.5 text-[11px] text-muted">{{ $entreprise->commune?->DESIGNATION ?? "\u{00A0}" }}</span>
+                                </a>
+                            </li>
                         @endforeach
-                    </div>
+                        @for ($place = $top12->count(); $place < \App\Support\Top12::PLACES; $place++)
+                            {{-- Place libre : même gabarit qu'un logo, sans contenu. --}}
+                            <li aria-hidden="true" data-place-libre class="flex flex-col rounded-2xl border-2 border-dashed border-amber/50 bg-white/40 p-1.5">
+                                <span class="aspect-square w-full"></span>
+                                <span class="mt-1.5 min-h-[30px]"></span>
+                                <span class="pt-0.5 text-[11px]">&nbsp;</span>
+                            </li>
+                        @endfor
+                    </ol>
                 </section>
             @endif
 
             <section>
                 <h2 @class(['sr-only' => $top12->isEmpty() || ! $entreprises->onFirstPage(), 'mb-4 text-xl font-extrabold'])>Toutes les entreprises</h2>
-                @if ($entreprises->isEmpty())
+                @if ($entreprises->isEmpty() && $lignesTop12->isEmpty())
                     <x-empty icon="building" title="Aucune entreprise ici pour le moment">
                         @if ($commune) Essayez sans le filtre de commune, ou @endif
                         <a href="{{ route('souscription') }}" class="link text-ink">inscrivez la vôtre</a>.
                     </x-empty>
                 @else
                     <div class="grid gap-3">
+                        @foreach ($lignesTop12 as $entreprise)
+                            <x-entreprise-card :entreprise="$entreprise" ligne />
+                        @endforeach
                         @foreach ($entreprises as $entreprise)
                             <x-entreprise-card :entreprise="$entreprise" ligne />
                         @endforeach

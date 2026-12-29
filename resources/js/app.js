@@ -223,21 +223,22 @@ Alpine.data('photosPreview', () => ({
 Alpine.plugin(collapse);
 window.Alpine = Alpine;
 /**
- * Propositions pendant la saisie dans une barre de recherche de l'annuaire
- * (rubriques puis entreprises), au clavier comme à la souris.
- * Le formulaire porte x-data="suggestions('/annuaire-suggestions')", le champ x-ref="champ".
+ * Propositions pendant la saisie dans une barre de recherche, au clavier comme à la souris.
+ * Annuaire : x-data="suggestions('/annuaire-suggestions')" (rubriques puis entreprises).
+ * News : x-data="suggestions('/news-suggestions', ['articles', 'unes'])".
+ * Le champ porte x-ref="champ" ; les groupes sont listés dans l'ordre de l'affichage.
  */
-Alpine.data('suggestions', (url) => ({
+Alpine.data('suggestions', (url, groupes = ['rubriques', 'entreprises']) => ({
     ouvert: false,
     charge: false,
     actif: -1,
     terme: '',
-    resultats: { rubriques: [], entreprises: [], tout: null },
+    resultats: Object.fromEntries([...groupes.map((g) => [g, []]), ['tout', null]]),
     minuterie: null,
     requete: null,
 
     get liens() {
-        return [...this.resultats.rubriques, ...this.resultats.entreprises];
+        return groupes.flatMap((g) => this.resultats[g] ?? []);
     },
 
     get vide() {

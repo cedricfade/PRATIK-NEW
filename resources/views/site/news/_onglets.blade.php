@@ -1,4 +1,6 @@
-<nav class="flex gap-1 overflow-x-auto border-b border-line" aria-label="Rubriques news">
+{{-- Onglets des news, avec la barre de recherche (au-dessus sur mobile, à droite sur ordinateur). Variable : $terme (opt.) --}}
+<div class="flex flex-col-reverse gap-3 border-b border-line sm:flex-row sm:items-center sm:justify-between">
+<nav class="-mb-px flex gap-1 overflow-x-auto" aria-label="Rubriques news">
     @foreach (['news.index' => 'Unes des journaux', 'news.web' => 'Actualité du web', 'news.videos' => 'Vidéos'] as $route => $label)
         @php($actif = request()->routeIs($route) || ($route === 'news.index' && request()->routeIs('news.archives', 'news.une')) || ($route === 'news.web' && request()->routeIs('news.article')))
         <a href="{{ route($route) }}" @class([
@@ -8,3 +10,5 @@
         ])>{{ $label }}</a>
     @endforeach
 </nav>
+<div class="sm:pb-1.5">@include('site.news._recherche')</div>
+</div>

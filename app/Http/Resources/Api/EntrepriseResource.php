@@ -26,6 +26,11 @@ class EntrepriseResource extends ApiResource
             'logo_url' => self::urlAbsolue($a?->logo_url),
             'est_client' => (bool) $a?->est_client,
             'top12' => (bool) $a?->est_top12, // pro VIP : afficher la couronne « TOP 12 »
+            // Liste d'une rubrique : place n°1 à 12 réglée dans l'admin (null = au hasard dans la grille).
+            'top12_place' => $this->when(
+                array_key_exists('rang_top12', $this->resource->getAttributes()),
+                fn () => $this->rang_top12 !== null ? (int) $this->rang_top12 : null,
+            ),
             'telephones' => $a?->telephones ?? [],
             'adresse' => self::texte($a?->ADRESSE),
             'latitude' => self::coordonnee($a?->LATITUDE),

@@ -16,6 +16,7 @@ use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
 use App\Models\User;
 use App\Support\TextesAnnuaire;
+use App\Support\Top12;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -77,18 +78,16 @@ class AnnuaireController extends Controller
         $communes = $this->communes();
         $commune = $request->filled('commune') ? $communes->firstWhere('LIEN', $request->query('commune')) : null;
 
-        // TOP 12 : jusqu'à 12 pros (fiches VIP) de la rubrique, tirés au hasard.
-        // Le tirage est gardé une heure pour que la pagination en dessous reste stable.
-        $top12 = Cache::remember("annuaire:top12:{$sousCategorie->ID}:".($commune->ID ?? 0), 3600, fn () => Entreprise::query()
-            ->select(self::COLONNES_CARTE)
-            ->whereIn('entreprises.ID', ThematiqueAnnuaire::select('ENTREPRISE_ID')->where('SOUS_CATEGORIE_ID', $sousCategorie->ID))
-            ->whereIn('entreprises.ID', Annuaire::select('ENTREPRISE_ID')->where('VIP', 1))
+        // TOP 12 : jusqu'à 12 pros (fiches VIP) de la rubrique. La sélection est gardée une heure
+        // pour que la pagination en dessous reste stable (un changement de rang dans l'admin la
+        // refait aussitôt) ; l'ordre, lui, est retiré à chaque affichage : les places attribuées
+        // dans l'admin d'abord, puis les autres mélangées.
+        $top12 = Top12::ordonner(Cache::remember(Top12::cle($sousCategorie->ID, $commune->ID ?? 0), 3600, fn () => Top12::appliquer(Entreprise::query(), $sousCategorie->ID)
+            ->addSelect(self::COLONNES_CARTE)
             ->where('entreprises.LIEN', '!=', '')
             ->when($commune, fn ($q) => $q->where('entreprises.COMMUNE_ID', $commune->ID))
             ->with(self::RELATIONS_CARTE)
-            ->inRandomOrder()
-            ->limit(12)
-            ->get());
+            ->get()));
 
         $entreprises = Entreprise::query()
             ->select(self::COLONNES_CARTE)

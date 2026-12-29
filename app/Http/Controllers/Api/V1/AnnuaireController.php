@@ -12,6 +12,7 @@ use App\Models\CategorieAnnuaire;
 use App\Models\Entreprise;
 use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
+use App\Support\Top12;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -69,9 +70,10 @@ class AnnuaireController extends Controller
         $entreprises = Entreprise::query()
             ->whereIn('entreprises.ID', ThematiqueAnnuaire::select('ENTREPRISE_ID')->where('SOUS_CATEGORIE_ID', $sous->ID))
             ->when($commune, fn ($q) => $q->where('entreprises.COMMUNE_ID', $commune->ID))
-            ->tap(fn ($q) => $this->clientsDabord($q))
+            ->tap(fn ($q) => $this->clientsDabord($q, $sous->ID))
             ->with([self::COLONNES_ANNUAIRE, 'commune:ID,DESIGNATION,LIEN'])
             ->select(['entreprises.ID', 'entreprises.TITRE', 'entreprises.SIGLE', 'entreprises.LIEN', 'entreprises.ACTIVITE', 'entreprises.COMMUNE_ID'])
+            ->selectSub(Top12::rang($sous->ID), 'rang_top12') // place réglée dans l'admin (« top12_place »)
             ->paginate($this->parPage($request))
             ->withQueryString();
 
@@ -119,13 +121,22 @@ class AnnuaireController extends Controller
         return new EntrepriseDetailResource($entreprise);
     }
 
-    /** Les pros (fiches VIP, badge TOP 12) remontent en tête, puis la priorité, puis l'ordre alphabétique. */
-    private function clientsDabord(Builder $query): void
+    /**
+     * Les pros (fiches VIP, badge TOP 12) remontent en tête — dans une rubrique, selon leur place
+     * dans le TOP 12 réglée dans l'admin —, puis la priorité, puis l'ordre alphabétique.
+     */
+    private function clientsDabord(Builder $query, ?int $sousCategorieId = null): void
     {
         $query->orderByDesc(
             Annuaire::selectRaw('MAX(VIP = 1)')->whereColumn('annuaires.ENTREPRISE_ID', 'entreprises.ID')
-        )
-            ->orderByDesc('entreprises.PRIORITE')
+        );
+
+        if ($sousCategorieId) {
+            $rang = Top12::rang($sousCategorieId);
+            $query->orderByRaw('COALESCE(('.$rang->toSql().'), 255)', $rang->getBindings());
+        }
+
+        $query->orderByDesc('entreprises.PRIORITE')
             ->orderBy('entreprises.TITRE');
     }
 }

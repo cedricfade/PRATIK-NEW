@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Les pros (clients / VIP) apparaissent dans le Top 12 de leur rubrique, avec une couronne. */
+/** Les pros (fiches VIP) apparaissent en logos dans le Top 12 de leur rubrique, et avec une couronne sur leur fiche. */
 class Top12Test extends TestCase
 {
     use RefreshDatabase;
@@ -39,8 +39,11 @@ class Top12Test extends TestCase
             ->assertSee('Toutes les entreprises')
             ->getContent();
 
-        $this->assertSame(2, substr_count($html, 'TOP 12</span>'), 'Deux badges couronne attendus');
-        $this->assertSame(1, substr_count($html, '>Etude Vip Deux</a>'), 'Un pro du Top 12 ne doit pas être répété dans la liste');
+        $this->assertSame(10, substr_count($html, 'data-place-libre'), 'Deux logos et dix places vides attendus');
+        // Un pro du Top 12 : son logo dans la grille (1 lien), puis sa ligne dans la liste (titre + flèche).
+        $this->assertSame(3, substr_count($html, 'href="'.route('annuaire.fiche', 'etude-vip-deux').'"'));
+        $this->assertSame(2, substr_count($html, 'href="'.route('annuaire.fiche', 'etude-standard').'"'), 'Les autres fiches restent dans la liste');
+        $this->assertSame(2, substr_count($html, 'TOP 12</span>'), 'Les lignes des deux pros portent la couronne');
 
         $this->get('/details/etude-vip')->assertOk()->assertSee('TOP 12');
         $this->get('/details/etude-client-sans-vip')->assertOk()->assertDontSee('TOP 12</span>', false);

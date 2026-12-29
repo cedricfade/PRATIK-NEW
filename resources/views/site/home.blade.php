@@ -63,10 +63,11 @@
 
                     <div class="mt-9">@include('site._recherche-accueil')</div>
 
+                    {{-- Chaque thématique ouvre sa rubrique directement sur le TOP 12, avant les autres entreprises. --}}
                     <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
-                        <span class="text-white/70">Souvent cherché :</span>
+                        <span class="inline-flex items-center gap-1 rounded-full bg-amber px-2.5 py-1 text-xs font-extrabold tracking-wide text-ink"><x-icon name="crown" class="size-3.5" /> TOP 12</span>
                         @foreach ($raccourcis as [$label, $chemin])
-                            <a href="{{ url('/annuaire/'.$chemin) }}" class="rounded-full bg-white/10 px-3 py-1 font-medium text-white ring-1 ring-white/20 backdrop-blur hover:bg-white hover:text-ink">{{ $label }}</a>
+                            <a href="{{ url('/annuaire/'.$chemin) }}#top12" class="rounded-full bg-white/10 px-3 py-1 font-medium text-white ring-1 ring-white/20 backdrop-blur hover:bg-white hover:text-ink">{{ $label }}</a>
                         @endforeach
                     </div>
                 </div>

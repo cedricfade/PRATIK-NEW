@@ -84,4 +84,21 @@ class News extends Model
     {
         return $this->attributes['LIEN'] ?? $this->entreprise?->LIEN;
     }
+
+    /** Page de la news sur Pratik (une ou article), sinon l'article d'origine. */
+    public function getUrlAttribute(): string
+    {
+        $lien = trim((string) $this->lien, '/');
+
+        if ($this->est_une) {
+            return $lien !== '' ? route('news.une', $lien) : route('news.index');
+        }
+
+        return $lien !== '' ? route('news.article', $lien) : ($this->LIEN_WEB ?: route('news.web'));
+    }
+
+    public function getEstUneAttribute(): bool
+    {
+        return (int) $this->CATEGORIE_ID === (int) config('pratik.news_categories.titrologie');
+    }
 }

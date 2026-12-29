@@ -171,11 +171,30 @@
                 </div>
                 <button class="btn-ink"><x-icon name="plus" class="size-4" /> Ajouter</button>
             </form>
-            <ul class="mt-5 divide-y divide-line rounded-lg border border-line">
+            @if ($thematiques->isNotEmpty())
+                <p class="mt-5 text-xs text-muted">
+                    TOP 12 : choisissez la place du logo dans chaque rubrique (place n°1 = premier). Sans place, la fiche tourne au hasard après les places attribuées.
+                    @unless ((int) $annuaire->VIP === 1)<strong class="text-amber-deep">Les places ne comptent que pour une fiche VIP (onglet Infos › Visibilité).</strong>@endunless
+                </p>
+            @endif
+            <ul class="mt-3 divide-y divide-line rounded-lg border border-line">
                 @forelse ($thematiques as $t)
-                    <li class="flex items-center justify-between px-3 py-2 text-sm">
+                    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 text-sm">
                         <span><span class="text-muted">{{ $t->categorie?->DESIGNATION }} ›</span> {{ $t->sousCategorie?->DESIGNATION ?? 'Sous-catégorie #'.$t->SOUS_CATEGORIE_ID }}</span>
-                        <x-admin.delete-button :action="route('admin.entreprises.thematiques.destroy', [$entreprise->ID, $t->ID])" message="Retirer cette rubrique ?" />
+                        <div class="flex items-center gap-3">
+                            <form method="POST" action="{{ route('admin.entreprises.thematiques.update', [$entreprise->ID, $t->ID]) }}" class="flex items-center gap-2">
+                                @csrf @method('PATCH')
+                                <label for="rang-{{ $t->ID }}" class="text-xs font-semibold text-muted">TOP 12</label>
+                                <select id="rang-{{ $t->ID }}" name="rang" class="input w-36 py-1 text-xs" onchange="this.form.submit()">
+                                    <option value="">Sans place</option>
+                                    @for ($place = 1; $place <= \App\Support\Top12::PLACES; $place++)
+                                        <option value="{{ $place }}" @selected((int) $t->RANG_TOP12 === $place)>Place n°{{ $place }}</option>
+                                    @endfor
+                                </select>
+                                <noscript><button class="btn-line btn-sm">OK</button></noscript>
+                            </form>
+                            <x-admin.delete-button :action="route('admin.entreprises.thematiques.destroy', [$entreprise->ID, $t->ID])" message="Retirer cette rubrique ?" />
+                        </div>
                     </li>
                 @empty
                     <li class="px-3 py-4 text-sm text-muted">Aucune rubrique : l'entreprise n'apparaît dans aucune liste de l'annuaire.</li>

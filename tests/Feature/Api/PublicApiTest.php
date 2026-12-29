@@ -57,6 +57,30 @@ class PublicApiTest extends ApiTestCase
             ->assertJsonStructure(['data', 'links', 'meta' => ['current_page', 'total'], 'sous_categorie']);
     }
 
+    public function test_les_pros_d_une_rubrique_suivent_leur_place_dans_le_top_12(): void
+    {
+        $sante = CategorieAnnuaire::create(['DESIGNATION' => 'Santé', 'LIEN' => 'sante']);
+        $pharmacies = SousCategorie::create(['CATEGORIE_ID' => $sante->ID, 'DESIGNATION' => 'Pharmacies', 'LIEN' => 'pharmacies', 'ACTIVATION' => 1]);
+
+        $sansPlace = $this->entreprise(['TITRE' => 'AAA Pharmacie sans place'], ['CLIENT' => 'OUI', 'VIP' => 1]);
+        $premiere = $this->entreprise(['TITRE' => 'ZZZ Pharmacie première'], ['CLIENT' => 'OUI', 'VIP' => 1]);
+        $simple = $this->entreprise(['TITRE' => 'AAA Pharmacie simple']);
+        foreach ([$sansPlace, $premiere, $simple] as $e) {
+            ThematiqueAnnuaire::create(['ENTREPRISE_ID' => $e->ID, 'CATEGORIE_ID' => $sante->ID, 'SOUS_CATEGORIE_ID' => $pharmacies->ID]);
+        }
+        ThematiqueAnnuaire::where('ENTREPRISE_ID', $premiere->ID)->update(['RANG_TOP12' => 1]);
+
+        $this->getJson("/api/v1/annuaire/sous-categories/{$pharmacies->ID}/entreprises")
+            ->assertOk()
+            ->assertJsonPath('data.0.titre', 'ZZZ Pharmacie première')
+            ->assertJsonPath('data.1.titre', 'AAA Pharmacie sans place')
+            ->assertJsonPath('data.2.titre', 'AAA Pharmacie simple')
+            // L'appli garde la place réglée dans l'admin et mélange les autres pros dans la grille.
+            ->assertJsonPath('data.0.top12_place', 1)
+            ->assertJsonPath('data.1.top12_place', null)
+            ->assertJsonPath('data.2.top12_place', null);
+    }
+
     public function test_commune_inconnue_renvoie_404(): void
     {
         $this->getJson('/api/v1/pharmacies/garde?commune=nulle-part')->assertNotFound();

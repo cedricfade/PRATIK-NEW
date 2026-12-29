@@ -23,6 +23,13 @@ class AccueilTest extends SiteTestCase
             ->assertDontSee('Pas Client');
     }
 
+    public function test_les_thematiques_de_l_accueil_menent_directement_au_top_12(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['TOP 12', '/annuaire/sante/pharmacies#top12', '/annuaire/activites-juridiques/notaires#top12'], false)
+            ->assertDontSee('Souvent cherché');
+    }
+
     public function test_recherche_sans_filtre_de_ville_bandeau_et_pas_de_secteurs(): void
     {
         $this->get('/')->assertOk()

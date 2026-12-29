@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Annuaire;
 use App\Models\CategorieAnnuaire;
+use App\Models\Entreprise;
 use App\Models\SousCategorie;
 use App\Models\ThematiqueAnnuaire;
 use App\Support\Media;
 use App\Support\PlurielAnnuaire;
+use App\Support\Top12;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -57,7 +61,55 @@ class SousCategorieController extends Controller
         return view('admin.annuaire.sous-categorie-edit', [
             'sous' => $sousCategorie,
             'categories' => CategorieAnnuaire::orderBy('DESIGNATION')->get(['ID', 'DESIGNATION']),
+            'vips' => $this->vips($sousCategorie),
         ]);
+    }
+
+    /** Classement du TOP 12 de la rubrique : une place (1 à 12) par fiche VIP, vide = au hasard après les places attribuées. */
+    public function top12(Request $request, SousCategorie $sousCategorie): RedirectResponse
+    {
+        $vips = $this->vips($sousCategorie);
+        $retour = redirect()->to(route('admin.sous-categories.edit', $sousCategorie->ID).'#top12');
+
+        $rangs = collect($request->validate(
+            ['rangs' => ['nullable', 'array'], 'rangs.*' => ['nullable', 'integer', 'between:1,'.Top12::PLACES]],
+            attributes: ['rangs.*' => 'place'],
+        )['rangs'] ?? [])
+            ->filter()
+            ->map(fn ($rang) => (int) $rang)
+            ->only($vips->pluck('ID')->all());
+
+        $doublon = $rangs->duplicates()->first();
+        if ($doublon) {
+            return $retour->withInput()->with('error', "La place n°{$doublon} est donnée à plusieurs entreprises : une place par entreprise.");
+        }
+
+        DB::transaction(function () use ($sousCategorie, $rangs) {
+            ThematiqueAnnuaire::where('SOUS_CATEGORIE_ID', $sousCategorie->ID)->whereNotNull('RANG_TOP12')->update(['RANG_TOP12' => null]);
+
+            foreach ($rangs as $entrepriseId => $rang) {
+                ThematiqueAnnuaire::where('SOUS_CATEGORIE_ID', $sousCategorie->ID)->where('ENTREPRISE_ID', $entrepriseId)->update(['RANG_TOP12' => $rang]);
+            }
+        });
+
+        Top12::rafraichir($sousCategorie->ID);
+
+        return $retour->with('success', 'Classement du TOP 12 enregistré.');
+    }
+
+    /** Fiches VIP de la rubrique, celles qui ont une place d'abord. */
+    private function vips(SousCategorie $sousCategorie): Collection
+    {
+        return Entreprise::query()
+            ->select(['entreprises.ID', 'entreprises.TITRE', 'entreprises.COMMUNE_ID'])
+            ->selectSub(Top12::rang($sousCategorie->ID), 'rang_top12')
+            ->whereIn('entreprises.ID', ThematiqueAnnuaire::select('ENTREPRISE_ID')->where('SOUS_CATEGORIE_ID', $sousCategorie->ID))
+            ->whereIn('entreprises.ID', Annuaire::select('ENTREPRISE_ID')->where('VIP', 1))
+            ->with(['annuaire:ID,ENTREPRISE_ID,LOGO,LOGO1', 'commune:ID,DESIGNATION'])
+            ->orderByRaw('rang_top12 IS NULL')
+            ->orderBy('rang_top12')
+            ->orderBy('entreprises.TITRE')
+            ->get();
     }
 
     public function update(Request $request, SousCategorie $sousCategorie): RedirectResponse

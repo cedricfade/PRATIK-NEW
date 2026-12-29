@@ -17,6 +17,7 @@ use App\Models\ThematiqueAnnuaire;
 use App\Models\TypeEntreprise;
 use App\Models\User;
 use App\Support\Media;
+use App\Support\Top12;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -136,6 +137,11 @@ class EntrepriseController extends Controller
 
             // update() via le modèle : l'ancien logo est supprimé du disque s'il change.
             $annuaire->fill($donnees)->save();
+
+            // Fiche ajoutée au TOP 12 ou retirée (ou nouveau logo) : ses rubriques refont leur classement.
+            if ($annuaire->wasChanged(['VIP', 'LOGO', 'LOGO1']) || $entreprise->wasChanged(['TITRE', 'LIEN', 'COMMUNE_ID'])) {
+                Top12::rafraichir(...ThematiqueAnnuaire::where('ENTREPRISE_ID', $entreprise->ID)->pluck('SOUS_CATEGORIE_ID')->map(fn ($id) => (int) $id)->all());
+            }
         });
 
         $this->viderCacheAccueil();
@@ -217,14 +223,46 @@ class EntrepriseController extends Controller
             'ENTREPRISE_ID' => $entreprise->ID,
             'SOUS_CATEGORIE_ID' => $sous->ID,
         ], ['CATEGORIE_ID' => $sous->CATEGORIE_ID]);
+        Top12::rafraichir((int) $sous->ID);
 
         return redirect()->route('admin.entreprises.edit', [$entreprise->ID, 'onglet' => 'thematiques'])->with('success', "Rubrique « {$sous->DESIGNATION} » ajoutée.");
+    }
+
+    /** Place de l'entreprise dans le TOP 12 de la rubrique (1 = première, vide = au hasard après les places attribuées). */
+    public function updateThematique(Request $request, Entreprise $entreprise, ThematiqueAnnuaire $thematique): RedirectResponse
+    {
+        abort_unless((int) $thematique->ENTREPRISE_ID === (int) $entreprise->ID, 404);
+        $rang = $request->validate(['rang' => ['nullable', 'integer', 'between:1,'.Top12::PLACES]], attributes: ['rang' => 'rang'])['rang'] ?? null;
+        $retour = redirect()->route('admin.entreprises.edit', [$entreprise->ID, 'onglet' => 'thematiques']);
+        $rubrique = $thematique->sousCategorie?->DESIGNATION ?? 'cette rubrique';
+
+        if ($rang) {
+            $occupant = Entreprise::query()
+                ->whereIn('ID', ThematiqueAnnuaire::select('ENTREPRISE_ID')->where('SOUS_CATEGORIE_ID', $thematique->SOUS_CATEGORIE_ID)->where('RANG_TOP12', $rang))
+                ->whereIn('ID', Annuaire::select('ENTREPRISE_ID')->where('VIP', 1))
+                ->where('ID', '!=', $entreprise->ID)
+                ->first(['ID', 'TITRE']);
+
+            if ($occupant) {
+                return $retour->with('error', "La place n°{$rang} de « {$rubrique} » est déjà prise par « {$occupant->TITRE} ». Libérez-la d'abord, ou réglez tout le classement depuis la rubrique.");
+            }
+
+            // Une ancienne fiche (plus VIP) qui gardait cette place la libère.
+            ThematiqueAnnuaire::where('SOUS_CATEGORIE_ID', $thematique->SOUS_CATEGORIE_ID)->where('RANG_TOP12', $rang)->update(['RANG_TOP12' => null]);
+        }
+
+        // Les rattachements en double (anciennes données) suivent le même rang.
+        ThematiqueAnnuaire::where('ENTREPRISE_ID', $entreprise->ID)->where('SOUS_CATEGORIE_ID', $thematique->SOUS_CATEGORIE_ID)->update(['RANG_TOP12' => $rang]);
+        Top12::rafraichir((int) $thematique->SOUS_CATEGORIE_ID);
+
+        return $retour->with('success', $rang ? "Place n°{$rang} du TOP 12 de « {$rubrique} » attribuée." : "Place libérée dans le TOP 12 de « {$rubrique} ».");
     }
 
     public function destroyThematique(Entreprise $entreprise, ThematiqueAnnuaire $thematique): RedirectResponse
     {
         abort_unless((int) $thematique->ENTREPRISE_ID === (int) $entreprise->ID, 404);
         $thematique->delete();
+        Top12::rafraichir((int) $thematique->SOUS_CATEGORIE_ID);
 
         return redirect()->route('admin.entreprises.edit', [$entreprise->ID, 'onglet' => 'thematiques'])->with('success', 'Rubrique retirée.');
     }
