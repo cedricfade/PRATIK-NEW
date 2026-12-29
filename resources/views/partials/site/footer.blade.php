@@ -56,7 +56,7 @@
             <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <a href="{{ route('cgu') }}" class="hover:text-white">Conditions d'utilisation</a>
                 <a href="{{ route('confidentialite') }}" class="hover:text-white">Confidentialité</a>
-                <span>By <span class="font-semibold text-white/70">Skylabs Digital</span></span>
+                <span>By <a href="https://skylabsdigital.com/" target="_blank" rel="noopener" class="font-semibold text-white/70 hover:text-white">Skylabs Digital</a></span>
             </p>
         </div>
     </div>
